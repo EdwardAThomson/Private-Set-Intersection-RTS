@@ -103,6 +103,8 @@ What this costs: a contract and its fees, a wait for the challenge period, and r
 method. What it does not change: the cheat still sees what it lied for during the match. A chain makes the
 penalty automatic and the judge neutral. It does not make the lie impossible.
 
+[xaya.md](xaya.md) sets out a third way, in which the chain's own nodes run the audit and no contract has to.
+
 None of this is built. The audit is an offline program whose verdict any of these judges can read, and the
 signatures that let the judge above take a report from anyone are what a contract would check too.
 
