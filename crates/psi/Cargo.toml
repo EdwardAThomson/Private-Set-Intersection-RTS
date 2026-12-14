@@ -1,0 +1,23 @@
+[package]
+name = "psi"
+description = "Private Set Intersection over ristretto255 with BLAKE3 tags: a Rust port of the C++ PSI library"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+blake3 = { version = "1", default-features = false }
+crypto_secretbox = { version = "0.1.1", default-features = false, features = ["alloc", "salsa20"] }
+curve25519-dalek = { version = "4", default-features = false, features = ["alloc", "precomputed-tables"] }
+sha2 = { version = "0.10", default-features = false }
+
+[[bin]]
+name = "psi-bench"
+path = "src/bin/bench.rs"
+
+# The same measurement for the browser's WebAssembly: tools/bench/wasm.mjs builds and times it.
+[[example]]
+name = "wasm_bench"
+crate-type = ["cdylib"]

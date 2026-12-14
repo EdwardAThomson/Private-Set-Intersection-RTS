@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" role="img">
+<rect width="960" height="500" fill="#ffffff"/>
+<text x="32" y="44" font-size="22" font-weight="700" fill="#191919" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">What each machine holds</text>
+<text x="32" y="70" font-size="14" font-weight="400" fill="#666666" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">A map hack reads the enemy's units out of the game's own memory. Here they are not in it.</text>
+<rect x="32" y="96" width="432" height="372" rx="8" fill="#f5f6f8"/>
+<text x="52" y="126" font-size="17" font-weight="700" fill="#191919" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">An ordinary RTS</text>
+<text x="52" y="148" font-size="13" font-weight="400" fill="#666666" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Fog of war is a choice made when drawing.</text>
+<rect x="496" y="96" width="432" height="372" rx="8" fill="#f5f6f8"/>
+<text x="516" y="126" font-size="17" font-weight="700" fill="#191919" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">This game</text>
+<text x="516" y="148" font-size="13" font-weight="400" fill="#666666" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Fog of war is what the machine was never sent.</text>
+<rect x="52" y="168" width="186" height="190" rx="8" fill="#ffffff" stroke="#257de0" stroke-width="2"/>
+<text x="68" y="196" font-size="14" font-weight="700" fill="#257de0" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Player 1's machine</text>
+<rect x="64" y="222" width="162" height="36" rx="5" fill="#f5f6f8"/>
+<text x="74" y="245" font-size="13" font-weight="400" fill="#191919" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Its own units</text>
+<rect x="64" y="264" width="162" height="36" rx="5" fill="#f5f6f8"/>
+<text x="74" y="287" font-size="13" font-weight="400" fill="#191919" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Enemy units in sight</text>
+<rect x="64" y="306" width="162" height="36" rx="5" fill="#ffffff" stroke="#c62828" stroke-width="1.5"/>
+<text x="74" y="329" font-size="13" font-weight="600" fill="#c62828" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Every other enemy unit</text>
+<rect x="258" y="168" width="186" height="190" rx="8" fill="#ffffff" stroke="#d93a3b" stroke-width="2"/>
+<text x="274" y="196" font-size="14" font-weight="700" fill="#d93a3b" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Player 2's machine</text>
+<rect x="270" y="222" width="162" height="36" rx="5" fill="#f5f6f8"/>
+<text x="280" y="245" font-size="13" font-weight="400" fill="#191919" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Its own units</text>
+<rect x="270" y="264" width="162" height="36" rx="5" fill="#f5f6f8"/>
+<text x="280" y="287" font-size="13" font-weight="400" fill="#191919" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Enemy units in sight</text>
+<rect x="270" y="306" width="162" height="36" rx="5" fill="#ffffff" stroke="#c62828" stroke-width="1.5"/>
+<text x="280" y="329" font-size="13" font-weight="600" fill="#c62828" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Every other enemy unit</text>
+<text x="248" y="388" font-size="13" font-weight="400" fill="#666666" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Each machine runs the whole game, so each holds</text>
+<text x="248" y="406" font-size="13" font-weight="400" fill="#666666" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">all of it. A hacked client simply draws the rest.</text>
+<text x="248" y="440" font-size="13" font-weight="600" fill="#191919" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Each sends: every order it gives</text>
+<rect x="516" y="168" width="186" height="190" rx="8" fill="#ffffff" stroke="#257de0" stroke-width="2"/>
+<text x="532" y="196" font-size="14" font-weight="700" fill="#257de0" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Player 1's machine</text>
+<rect x="528" y="222" width="162" height="36" rx="5" fill="#f5f6f8"/>
+<text x="538" y="245" font-size="13" font-weight="400" fill="#191919" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Its own units</text>
+<rect x="528" y="264" width="162" height="36" rx="5" fill="#f5f6f8"/>
+<text x="538" y="287" font-size="13" font-weight="400" fill="#191919" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Enemy units in sight</text>
+<rect x="528" y="306" width="162" height="36" rx="5" fill="#ffffff" stroke="#d5d8de" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="538" y="329" font-size="13" font-weight="400" fill="#666666" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Nothing else</text>
+<rect x="722" y="168" width="186" height="190" rx="8" fill="#ffffff" stroke="#d93a3b" stroke-width="2"/>
+<text x="738" y="196" font-size="14" font-weight="700" fill="#d93a3b" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Player 2's machine</text>
+<rect x="734" y="222" width="162" height="36" rx="5" fill="#f5f6f8"/>
+<text x="744" y="245" font-size="13" font-weight="400" fill="#191919" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Its own units</text>
+<rect x="734" y="264" width="162" height="36" rx="5" fill="#f5f6f8"/>
+<text x="744" y="287" font-size="13" font-weight="400" fill="#191919" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Enemy units in sight</text>
+<rect x="734" y="306" width="162" height="36" rx="5" fill="#ffffff" stroke="#d5d8de" stroke-width="1.5" stroke-dasharray="4 4"/>
+<text x="744" y="329" font-size="13" font-weight="400" fill="#666666" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Nothing else</text>
+<text x="712" y="388" font-size="13" font-weight="400" fill="#666666" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Each machine runs its own side only. Every second</text>
+<text x="712" y="406" font-size="13" font-weight="400" fill="#666666" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">turn it learns what is on the tiles it can see.</text>
+<text x="712" y="440" font-size="13" font-weight="600" fill="#191919" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Each sends: blinded questions, sealed answers</text>
+</svg>

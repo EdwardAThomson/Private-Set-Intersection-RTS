@@ -1,0 +1,17 @@
+[package]
+name = "web"
+description = "One player's machine for the browser page: a seat in a match, its picture, and nothing of the other player"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[lib]
+name = "showcase"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+play = { path = "../play", default-features = false }
+sim = { path = "../sim" }
+split = { path = "../split" }

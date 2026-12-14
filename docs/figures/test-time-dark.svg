@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 380" width="960" height="380" role="img">
+<rect width="960" height="380" fill="#191919"/>
+<text x="32" y="44" font-size="22" font-weight="700" fill="#efefef" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Each machine's work for one sight test</text>
+<text x="32" y="70" font-size="14" font-weight="400" fill="#9c9c9c" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Milliseconds, on average. A test runs every 400 ms, so a bar must stay well short of the line.</text>
+<line x1="300.0" y1="104" x2="300.0" y2="334" stroke="#3b3d42" stroke-width="1" stroke-linecap="round"/>
+<text x="300.0" y="354" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">0 ms</text>
+<line x1="431.8181818181818" y1="104" x2="431.8181818181818" y2="334" stroke="#3b3d42" stroke-width="1" stroke-linecap="round"/>
+<text x="431.8181818181818" y="354" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">100 ms</text>
+<line x1="563.6363636363636" y1="104" x2="563.6363636363636" y2="334" stroke="#3b3d42" stroke-width="1" stroke-linecap="round"/>
+<text x="563.6363636363636" y="354" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">200 ms</text>
+<line x1="695.4545454545455" y1="104" x2="695.4545454545455" y2="334" stroke="#3b3d42" stroke-width="1" stroke-linecap="round"/>
+<text x="695.4545454545455" y="354" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">300 ms</text>
+<line x1="827.2727272727273" y1="104" x2="827.2727272727273" y2="334" stroke="#3b3d42" stroke-width="1" stroke-linecap="round"/>
+<text x="827.2727272727273" y="354" font-size="12" font-weight="400" fill="#9c9c9c" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">400 ms</text>
+<text x="286" y="132" font-size="13.5" font-weight="400" fill="#efefef" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Desktop, four cores, exact tiles</text>
+<text x="286" y="149" font-size="11.5" font-weight="400" fill="#9c9c9c" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">whole games as two halves</text>
+<path d="M300,118 h59.272727272727266 a4,4 0 0 1 4,4 v20 a4,4 0 0 1 -4,4 h-59.272727272727266 z" fill="#338ced"/>
+<text x="371.27272727272725" y="137" font-size="13.5" font-weight="600" fill="#efefef" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">48 ms</text>
+<text x="286" y="188" font-size="13.5" font-weight="400" fill="#efefef" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Desktop, four cores, 2 by 2 blocks</text>
+<text x="286" y="205" font-size="11.5" font-weight="400" fill="#9c9c9c" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">whole games as two halves</text>
+<path d="M300,174 h18.409090909090907 a4,4 0 0 1 4,4 v20 a4,4 0 0 1 -4,4 h-18.409090909090907 z" fill="#338ced"/>
+<text x="330.4090909090909" y="193" font-size="13.5" font-weight="600" fill="#efefef" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">17 ms</text>
+<text x="286" y="244" font-size="13.5" font-weight="400" fill="#efefef" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Browser, one thread, 2 by 2 blocks</text>
+<text x="286" y="261" font-size="11.5" font-weight="400" fill="#9c9c9c" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">a whole game on the showcase page</text>
+<path d="M300,230 h193.72727272727272 a4,4 0 0 1 4,4 v20 a4,4 0 0 1 -4,4 h-193.72727272727272 z" fill="#338ced"/>
+<text x="505.72727272727275" y="249" font-size="13.5" font-weight="600" fill="#efefef" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">150 ms</text>
+<text x="286" y="300" font-size="13.5" font-weight="400" fill="#efefef" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Browser, one thread, exact tiles</text>
+<text x="286" y="317" font-size="11.5" font-weight="400" fill="#9c9c9c" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">benchmark at 1,024 tiles; not a played game</text>
+<path d="M300,286 h498.2272727272727 a4,4 0 0 1 4,4 v20 a4,4 0 0 1 -4,4 h-498.2272727272727 z" fill="#338ced"/>
+<text x="792.2272727272727" y="305" font-size="13.5" font-weight="700" fill="#ffffff" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">381 ms</text>
+<line x1="827.2727272727273" y1="96" x2="827.2727272727273" y2="334" stroke="#efefef" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 5"/>
+<text x="827.2727272727273" y="90" font-size="12" font-weight="600" fill="#efefef" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">the next test is due</text>
+</svg>

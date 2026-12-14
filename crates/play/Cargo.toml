@@ -1,0 +1,26 @@
+[package]
+name = "play"
+description = "The player: a window on one half of a match, with the mouse and keys to play it"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+authors.workspace = true
+
+# Without `window` this is only the picture and the clicks, which is what the browser page uses.
+[features]
+default = ["window"]
+window = ["dep:judge", "dep:net", "dep:softbuffer", "dep:winit"]
+
+[dependencies]
+judge = { path = "../judge", optional = true }
+net = { path = "../net", optional = true }
+sim = { path = "../sim" }
+softbuffer = { version = "0.4", optional = true }
+split = { path = "../split" }
+winit = { version = "0.30", optional = true }
+
+[[bin]]
+name = "psi-rts"
+path = "src/main.rs"
+required-features = ["window"]

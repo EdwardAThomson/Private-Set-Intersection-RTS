@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>psi-rts: fog of war with nothing to hack</title>
+<style>
+  :root { color-scheme: dark; --back: #111418; --box: #1c2026; --line: #323a44; --text: #e8e8e8; --dim: #8f99a3;
+          --one: #3d8bff; --two: #e0483c; --gold: #f2c14e; --good: #5fd16a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--back); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
+  header, main, footer { max-width: 1900px; margin: 0 auto; padding: 0 16px; }
+  h1 { font-size: 24px; margin: 18px 0 4px; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; margin: 0 0 6px; }
+  p { margin: 6px 0; max-width: 78ch; }
+  .lead { color: var(--dim); }
+  .bar { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin: 12px 0; }
+  select, button { background: var(--box); color: var(--text); border: 1px solid var(--line); border-radius: 4px;
+                   padding: 5px 9px; font: inherit; }
+  button { cursor: pointer; }
+  label { color: var(--dim); }
+  .table { display: grid; grid-template-columns: minmax(0, 1fr) 300px minmax(0, 1fr); gap: 12px; align-items: start; }
+  @media (max-width: 1100px) { .table { grid-template-columns: 1fr; } }
+  section { background: var(--box); border: 1px solid var(--line); border-radius: 6px; padding: 10px; min-width: 0; }
+  section.one { border-top: 3px solid var(--one); }
+  section.two { border-top: 3px solid var(--two); }
+  section.wire { border-top: 3px solid var(--gold); }
+  .one h2 { color: var(--one); } .two h2 { color: var(--two); } .wire h2 { color: var(--gold); }
+  canvas { display: block; width: 100%; height: auto; background: #000; border-radius: 3px; outline: none; cursor: crosshair; }
+  .under { color: var(--dim); font-size: 13px; margin-top: 6px; }
+  dl { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin: 0 0 8px; font-size: 13px; }
+  dt { color: var(--dim); } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  ol { list-style: none; margin: 0; padding: 0; font: 11px/1.5 ui-monospace, monospace; height: 396px; overflow: hidden; }
+  li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  li b { font-weight: 600; } li.p1 b { color: var(--one); } li.p2 b { color: var(--two); }
+  li i { font-style: normal; display: inline-block; width: 6ch; } li span { display: inline-block; width: 7ch; text-align: right; }
+  li code { color: var(--dim); }
+  li.remark { color: var(--gold); }
+  #verdict { margin: 8px 0; padding: 0; font-size: 13px; line-height: 1.4; }
+  #verdict.good, #verdict.bad { padding: 8px 10px; border-radius: 3px; font-weight: 600; }
+  #verdict.good { background: #163a22; color: #8ee6a4; } #verdict.bad { background: #4a1818; color: #ffb0a8; }
+  #scan:empty { display: none; }
+  #scan { margin-top: 14px; font-size: 13px; line-height: 1.5; } #scan p { margin: 0 0 8px; max-width: 110ch; }
+  #scan ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; font: 11px/1.5 ui-monospace, monospace; }
+  #scan li { padding: 2px 8px; border-radius: 3px; border: 1px solid; } #scan li.miss { color: var(--dim); border-color: #333a48; }
+  #scan li.stale { color: #c9b98a; border-color: #6b5a2a; }
+  #scan li.hit { color: #ffd9a0; border-color: var(--gold); background: #3a2c10; }
+  .under button { margin-left: 10px; }
+  #fault { color: var(--two); }
+  footer { color: var(--dim); font-size: 13px; padding-bottom: 30px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Fog of war with nothing to hack</h1>
+  <p class="lead">Two players, two machines. Neither machine ever holds the enemy units its player cannot see, so a
+  map hack has nothing to read. What each side sees is settled every turn by Private Set Intersection.</p>
+  <div class="bar">
+    <label>Map <select id="map"><option value="0">Crossing</option><option value="1">Quarry</option><option value="2">Lakes</option><option value="3">Wide</option></select></label>
+    <label>Sight tested on <select id="sight"><option value="2">2 by 2 blocks</option><option value="1">exact tiles (slow in a browser)</option></select></label>
+    <label>Speed <select id="speed"><option value="1">1x</option><option value="2">2x</option><option value="8">as fast as it goes</option></select></label>
+    <label><input type="checkbox" id="pause"> Pause</label>
+    <label>Player 2's client <select id="cheat">
+      <option value="0">honest</option>
+      <option value="1">looks at player 1's base</option>
+      <option value="2">hides its own units</option>
+      <option value="3">sends a false packet</option>
+      <option value="4">fires from a unit that is not there</option>
+      <option value="5">takes no damage</option>
+      <option value="6">makes money from nothing</option>
+      <option value="7">never says it has lost</option>
+    </select></label>
+    <button id="audit">Stop and audit</button>
+    <button id="restart">New match</button>
+    <span id="fault"></span>
+  </div>
+</header>
+<main>
+  <div class="table">
+    <section class="one">
+      <h2>Player 1's machine</h2>
+      <canvas id="view1" tabindex="0"></canvas>
+      <div class="under"><label><input type="checkbox" id="self1"> Play this side yourself</label> (left click selects, right click orders, arrows scroll)
+        <button id="scan1">Search this machine's memory for player 2's units</button></div>
+    </section>
+    <section class="wire">
+      <h2>The wire</h2>
+      <dl>
+        <dt>Game time</dt><dd id="clock">0:00</dd>
+        <dt>Turns</dt><dd id="turns">0</dd>
+        <dt>Messages</dt><dd id="messages">0</dd>
+        <dt>Bytes crossed</dt><dd id="total">0 B</dd>
+        <dt>Each machine sends</dt><dd id="rate">0 kB/s</dd>
+        <dt>Asks (blinded sight)</dt><dd id="asks">0 B</dd>
+        <dt>Answers (sealed packets)</dt><dd id="answers">0 B</dd>
+        <dt>Turn messages</dt><dd id="ends">0 B</dd>
+        <dt>Last sight test, player 1</dt><dd id="test1">0 ms</dd>
+        <dt>Last sight test, player 2</dt><dd id="test2">0 ms</dd>
+      </dl>
+      <p id="verdict"></p>
+      <ol id="log"></ol>
+    </section>
+    <section class="two">
+      <h2 id="title2">Player 2's machine</h2>
+      <canvas id="view2" tabindex="0"></canvas>
+      <div class="under"><label><input type="checkbox" id="self2"> Play this side yourself</label> (left click selects, right click orders, arrows scroll)
+        <button id="scan2">Search this machine's memory for player 1's units</button></div>
+    </section>
+  </div>
+  <section id="scan"></section>
+</main>
+<footer>
+  <p>Each picture is drawn inside its own worker, from that player's memory alone. The two workers share nothing.
+  The middle column is everything that passes between them, and it is what two computers would send over a
+  network: signed messages, the same length whatever is in them.</p>
+  <p>On a sight turn each machine sends an <b>ask</b>, the tiles it can see, blinded so the other cannot read them.
+  The other returns an <b>answer</b>: a sealed packet for every tile it has something on, padded to a fixed count.
+  The asker can open only the packets for tiles both hold. Each turn ends with a <b>turn</b> message: a salted hash
+  of the machine's whole state, and the shots it fired.</p>
+  <p><b>Search this machine's memory</b> does what a map hack does. The page takes the whole memory of that
+  player's machine, every byte, and looks through it for each unit and building the other player has, laid out
+  as this program would hold it: its id, its kind and its tile. What it finds is what that machine was shown, in
+  sight at the last test or a building seen earlier. (A unit that gave itself away by firing and has moved since
+  is marked as held on an older tile.) The rest is not there in any form the machine can read.
+  This shows it for this program as it runs here; the tests check the same thing byte for byte.</p>
+  <p>A third worker is the referee. It is sent each message as it crosses, as anyone watching the wire could be,
+  and keeps a hash and a signature of each. When the match ends, or when you stop it, both players show their keys
+  and orders; the referee plays both machines again from those and compares every message with the one that was
+  signed. Make player 2's client a hacked one and it is named, with the turn. A cheat is not stopped as it
+  happens: the client that looks at the other base does see it, until the audit. That is the limit of this
+  design, and why a result should count only once the audit has passed.</p>
+  <p>The two players here are scripted, so the match plays itself. A player who tells a friend what they see is
+  outside any cryptography.</p>
+</footer>
+<script type="module" src="wire.js"></script>
+</body>
+</html>

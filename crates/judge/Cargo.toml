@@ -1,0 +1,19 @@
+[package]
+name = "judge"
+description = "A judge for a ladder or a tournament: it is sent matches, audits them, and keeps a table of results"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+net = { path = "../net" }
+split = { path = "../split" }
+
+[dev-dependencies]
+sim = { path = "../sim" }
+
+[[bin]]
+name = "judge"
+path = "src/bin/judge.rs"

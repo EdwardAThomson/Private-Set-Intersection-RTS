@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500" role="img">
+<rect width="960" height="500" fill="#ffffff"/>
+<text x="32" y="44" font-size="22" font-weight="700" fill="#191919" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">One sight test, by how many tiles are in sight</text>
+<text x="32" y="70" font-size="14" font-weight="400" fill="#666666" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Milliseconds for each machine, on a cloud machine. Twice the tiles is twice the work; cores share it.</text>
+<line x1="80" y1="400.0" x2="720" y2="400.0" stroke="#d5d8de" stroke-width="1" stroke-linecap="round"/>
+<text x="70" y="404.0" font-size="12" font-weight="400" fill="#666666" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">0</text>
+<line x1="80" y1="335.55555555555554" x2="720" y2="335.55555555555554" stroke="#d5d8de" stroke-width="1" stroke-linecap="round"/>
+<text x="70" y="339.55555555555554" font-size="12" font-weight="400" fill="#666666" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">100</text>
+<line x1="80" y1="271.1111111111111" x2="720" y2="271.1111111111111" stroke="#d5d8de" stroke-width="1" stroke-linecap="round"/>
+<text x="70" y="275.1111111111111" font-size="12" font-weight="400" fill="#666666" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">200</text>
+<line x1="80" y1="206.66666666666666" x2="720" y2="206.66666666666666" stroke="#d5d8de" stroke-width="1" stroke-linecap="round"/>
+<text x="70" y="210.66666666666666" font-size="12" font-weight="400" fill="#666666" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">300</text>
+<line x1="80" y1="142.22222222222223" x2="720" y2="142.22222222222223" stroke="#d5d8de" stroke-width="1" stroke-linecap="round"/>
+<text x="70" y="146.22222222222223" font-size="12" font-weight="400" fill="#666666" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">400</text>
+<text x="70" y="96" font-size="12" font-weight="400" fill="#666666" text-anchor="end" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">ms</text>
+<text x="80.0" y="422" font-size="12" font-weight="400" fill="#666666" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">128</text>
+<text x="240.0" y="422" font-size="12" font-weight="400" fill="#666666" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">256</text>
+<text x="400.0" y="422" font-size="12" font-weight="400" fill="#666666" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">512</text>
+<text x="560.0" y="422" font-size="12" font-weight="400" fill="#666666" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">1,024</text>
+<text x="720.0" y="422" font-size="12" font-weight="400" fill="#666666" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">2,048</text>
+<text x="400.0" y="446" font-size="12.5" font-weight="400" fill="#666666" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">tiles in sight (the padded size of the set)</text>
+<line x1="80" y1="142.22222222222223" x2="720" y2="142.22222222222223" stroke="#191919" stroke-width="2" stroke-linecap="round" stroke-dasharray="6 5"/>
+<text x="88" y="134.22222222222223" font-size="12" font-weight="600" fill="#191919" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">the next test is due (400 ms)</text>
+<path d="M80.0,359.4 L240.0,329.8 L400.0,270.5 L560.0,154.5" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="80.0" cy="359.4" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="240.0" cy="329.8" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="400.0" cy="270.5" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="560.0" cy="154.5" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<circle cx="576.0" cy="172.5" r="5" fill="#f47230"/>
+<text x="588.0" y="176.46666666666667" font-size="13" font-weight="600" fill="#191919" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Browser, one thread</text>
+<text x="588.0" y="193.46666666666667" font-size="12" font-weight="400" fill="#666666" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">381 ms at 1,024</text>
+<path d="M80.0,385.8 L240.0,375.5 L400.0,354.2 L560.0,314.9 L720.0,235.7" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="80.0" cy="385.8" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="240.0" cy="375.5" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="400.0" cy="354.2" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="560.0" cy="314.9" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="720.0" cy="235.7" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<circle cx="736.0" cy="231.7" r="5" fill="#257de0"/>
+<text x="748.0" y="235.66666666666666" font-size="13" font-weight="600" fill="#191919" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Desktop, one core</text>
+<text x="748.0" y="252.66666666666666" font-size="12" font-weight="400" fill="#666666" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">255 ms at 2,048</text>
+<path d="M80.0,391.6 L240.0,391.6 L400.0,385.2 L560.0,371.6 L720.0,353.0" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round"/>
+<circle cx="80.0" cy="391.6" r="4.5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="240.0" cy="391.6" r="4.5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="400.0" cy="385.2" r="4.5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="560.0" cy="371.6" r="4.5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="720.0" cy="353.0" r="4.5" fill="#00b894" stroke="#ffffff" stroke-width="2"/>
+<circle cx="736.0" cy="349.0" r="5" fill="#00b894"/>
+<text x="748.0" y="352.9555555555556" font-size="13" font-weight="600" fill="#191919" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Desktop, four cores</text>
+<text x="748.0" y="369.9555555555556" font-size="12" font-weight="400" fill="#666666" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">73 ms at 2,048</text>
+<text x="80" y="478" font-size="12" font-weight="400" fill="#666666" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">The browser was not run at 2,048 tiles. On 2 by 2 blocks a sight of 2,048 tiles is about 512 blocks.</text>
+</svg>

@@ -1,0 +1,13 @@
+[package]
+name = "net"
+description = "Two machines: a match's messages over a connection, with a time limit and the audit at the end"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+getrandom = "0.4"
+sim = { path = "../sim" }
+split = { path = "../split" }

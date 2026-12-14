@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 520" width="960" height="520" role="img">
+<rect width="960" height="520" fill="#191919"/>
+<text x="32" y="44" font-size="22" font-weight="700" fill="#efefef" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">How a cheat is found</text>
+<text x="32" y="70" font-size="14" font-weight="400" fill="#9c9c9c" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">A client that lies inside the protocol is not stopped at once. It is named afterwards, with the turn.</text>
+<rect x="32" y="96" width="432" height="392" rx="8" fill="#232427"/>
+<text x="52" y="126" font-size="17" font-weight="700" fill="#efefef" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">During the match</text>
+<rect x="500" y="96" width="428" height="392" rx="8" fill="#232427"/>
+<text x="520" y="126" font-size="17" font-weight="700" fill="#efefef" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">After the match</text>
+<rect x="52" y="148" width="392" height="84" rx="8" fill="#191919" stroke="#3b3d42" stroke-width="1.5"/>
+<text x="66" y="172" font-size="13.5" font-weight="700" fill="#efefef" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Before the first turn</text>
+<text x="66" y="192" font-size="12.5" font-weight="400" fill="#9c9c9c" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Each player signs a greeting that commits to a secret</text>
+<text x="66" y="209" font-size="12.5" font-weight="400" fill="#9c9c9c" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">master key. Every secret of every turn comes from it.</text>
+<line x1="248" y1="232" x2="248" y2="256" stroke="#efefef" stroke-width="2" stroke-linecap="round"/>
+<polygon points="248,256 243,247 253,247" fill="#efefef"/>
+<rect x="52" y="258" width="392" height="84" rx="8" fill="#191919" stroke="#3b3d42" stroke-width="1.5"/>
+<text x="66" y="282" font-size="13.5" font-weight="700" fill="#efefef" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Every message is signed</text>
+<text x="66" y="302" font-size="12.5" font-weight="400" fill="#9c9c9c" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">38 MB crossed in a four-minute game: asks, answers</text>
+<text x="66" y="319" font-size="12.5" font-weight="400" fill="#9c9c9c" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">and a hash of each machine's whole state every turn.</text>
+<line x1="248" y1="342" x2="248" y2="366" stroke="#efefef" stroke-width="2" stroke-linecap="round"/>
+<polygon points="248,366 243,357 253,357" fill="#efefef"/>
+<rect x="52" y="368" width="392" height="100" rx="8" fill="#191919" stroke="#3b3d42" stroke-width="1.5"/>
+<text x="66" y="392" font-size="13.5" font-weight="700" fill="#efefef" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">The record</text>
+<text x="66" y="412" font-size="12.5" font-weight="400" fill="#9c9c9c" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">A hash and a signature for each message, 96 bytes.</text>
+<text x="66" y="429" font-size="12.5" font-weight="400" fill="#9c9c9c" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Under half a megabyte for that game. Either player</text>
+<text x="66" y="446" font-size="12.5" font-weight="400" fill="#9c9c9c" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">keeps it, or anyone who watched the wire.</text>
+<rect x="520" y="148" width="388" height="66" rx="8" fill="#191919" stroke="#3b3d42" stroke-width="1.5"/>
+<text x="534" y="172" font-size="13.5" font-weight="700" fill="#efefef" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Both players show their key and orders</text>
+<text x="534" y="192" font-size="12.5" font-weight="400" fill="#9c9c9c" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">About 6 kB each. The signing key stays secret.</text>
+<line x1="714" y1="214" x2="714" y2="236" stroke="#efefef" stroke-width="2" stroke-linecap="round"/>
+<polygon points="714,236 709,227 719,227" fill="#efefef"/>
+<rect x="520" y="238" width="388" height="84" rx="8" fill="#191919" stroke="#3b3d42" stroke-width="1.5"/>
+<text x="534" y="262" font-size="13.5" font-weight="700" fill="#efefef" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">A referee plays both machines again</text>
+<text x="534" y="282" font-size="12.5" font-weight="400" fill="#9c9c9c" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">From the keys and orders it works out every byte an</text>
+<text x="534" y="299" font-size="12.5" font-weight="400" fill="#9c9c9c" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">honest machine sends, and hashes each message.</text>
+<line x1="714" y1="322" x2="714" y2="344" stroke="#efefef" stroke-width="2" stroke-linecap="round"/>
+<polygon points="714,344 709,335 719,335" fill="#efefef"/>
+<rect x="520" y="346" width="388" height="50" rx="8" fill="#191919" stroke="#3b3d42" stroke-width="1.5"/>
+<text x="534" y="370" font-size="13.5" font-weight="700" fill="#efefef" text-anchor="start" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Compares each hash with the signed one</text>
+<line x1="620" y1="396" x2="620" y2="418" stroke="#efefef" stroke-width="2" stroke-linecap="round"/>
+<polygon points="620,418 615,409 625,409" fill="#efefef"/>
+<line x1="808" y1="396" x2="808" y2="418" stroke="#efefef" stroke-width="2" stroke-linecap="round"/>
+<polygon points="808,418 803,409 813,409" fill="#efefef"/>
+<rect x="520" y="420" width="186" height="50" rx="8" fill="#191919" stroke="#3fc65c" stroke-width="2"/>
+<text x="613" y="441" font-size="14" font-weight="700" fill="#3fc65c" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Honest</text>
+<text x="613" y="459" font-size="12.5" font-weight="400" fill="#9c9c9c" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">the result stands</text>
+<rect x="722" y="420" width="186" height="50" rx="8" fill="#191919" stroke="#ff7a70" stroke-width="2"/>
+<text x="815" y="441" font-size="14" font-weight="700" fill="#ff7a70" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">Fraud</text>
+<text x="815" y="459" font-size="12.5" font-weight="400" fill="#9c9c9c" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">player, turn and message</text>
+</svg>

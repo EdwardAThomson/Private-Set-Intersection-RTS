@@ -1,0 +1,7 @@
+# The rules must give the same bytes on every machine: no floating point, no clock, no hash-ordered collections.
+disallowed-types = [
+    { path = "std::collections::HashMap", reason = "its order differs from run to run; use BTreeMap" },
+    { path = "std::collections::HashSet", reason = "its order differs from run to run; use BTreeSet" },
+    { path = "std::time::Instant", reason = "the rules have no clock" },
+    { path = "std::time::SystemTime", reason = "the rules have no clock" },
+]
