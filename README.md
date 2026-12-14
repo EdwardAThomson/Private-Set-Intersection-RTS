@@ -63,8 +63,9 @@ cannot be audited at all, and what follows from that is for whoever runs the mat
 
 Who that could be (the players themselves, a tournament server, a referee holding keys, a blockchain holding
 deposits) and what it would take to stop a lie as it is told are set out in
-[docs/enforcement.md](docs/enforcement.md). The first two are built: each machine audits its own match, and a
-small judge server can be sent every match to audit for itself and keep a table for a ladder or a tournament.
+[docs/enforcement.md](docs/enforcement.md). The first two are built: each machine audits its own match, and
+there is a small anti-cheat server, called the judge. Machines send it their finished matches; it plays each one
+again for itself, names anyone who cheated, and keeps a table for a ladder or a tournament.
 
 ![How a cheat is found](docs/figures/audit.svg)
 
@@ -76,7 +77,8 @@ Early, and a showcase more than a game. What works:
   connection, and in a browser.
 - A window to play in, against a scripted player or another person, with replays and live watching of one side.
 - The audit, which names each of seven kinds of hacked client in the tests.
-- A judge for a ladder or a tournament: machines report their matches to it, it audits them and keeps a table.
+- An anti-cheat server for a ladder or a tournament, called the judge: machines report their finished matches
+  to it, it audits them, names anyone who cheated and keeps a table.
 - A browser page that shows both machines, every message between them, a hacked client being caught, and a
   search of a machine's memory for the other player's units.
 
