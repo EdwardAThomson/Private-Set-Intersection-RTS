@@ -20,6 +20,7 @@ cargo run --release -p play -- quarry --self --after 200 --picture /tmp/p.png   
 cargo run --release -p play -- --host 7777   # wait for another machine; it runs: play -- --join ADDRESS:7777
 cargo run --release -p judge -- serve 7800 --keep /tmp/results.txt   # a judge; players add --judge ADDRESS:7800 --key FILE
 cargo run --release -p judge -- report 127.0.0.1:7800 /tmp/match   # hands it a saved match; `table` prints its table
+cargo build --release -p capi                # libpsi_rts.a, the audit for a C or C++ judge (crates/capi/include/psi_rts.h)
 cargo run --release -p play -- --replay /tmp/match   # a saved match again, fog lifted (--watchers / --watch: live)
 cargo build --release --target wasm32-unknown-unknown -p psi --example wasm_bench && node tools/bench/wasm.mjs
 tools/web/build.sh && node web/showcase/check.mjs   # the browser page (web/showcase), played in a real browser
@@ -55,6 +56,10 @@ python3 tools/figures/figures.py             # draws docs/figures again (--check
   (`docs/xaya.md`). It must give the verdict `audit` gives when handed the first false entry. After a cheat's
   first lie the honest machine's own messages differ from the replay, so a ruling may never rest on a false
   claim while an earlier one is among those handed in.
+- **The C library adds no rule.** `crates/capi` reads the game's own files and calls `split::audit`; a verdict
+  is a `psi_rts_verdict`, and what cannot be ruled on is a negative number with a reason. The header
+  (`include/psi_rts.h`) is written by hand: change it with the functions, and `tests/link.cpp` with both. No
+  panic may cross into the caller.
 - **A judge is handed signatures, not trust.** `judge::Judge` takes a `split::audit::Report` from anyone, so
   whatever counts against a player must be signed by that player: each message for its match, turn and kind
   (`sign::Entry`), and what it shows afterwards (`audit::Shown`). The judge refuses a report that is not sound

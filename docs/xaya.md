@@ -1,9 +1,10 @@
 # psi-rts on Xaya: a chain as the judge
 
-This is a design note. Only its dispute check is built (`split::audit::dispute`); the rest is not. It says how
-a match of this game could be staked, settled and disputed on a blockchain through the [Xaya](https://xaya.io)
-framework, and what would have to be written. [enforcement.md](enforcement.md) sets out why one would want a
-judge that nobody runs; this note is about one way to get it.
+This is a design note. Its dispute check (`split::audit::dispute`) and the C library a chain's program would
+call (`crates/capi`) are built; nothing that touches a chain is. It says how a match of this game could be
+staked, settled and disputed on a blockchain through the [Xaya](https://xaya.io) framework, and what would have
+to be written. [enforcement.md](enforcement.md) sets out why one would want a judge that nobody runs; this note
+is about one way to get it.
 
 ## Why Xaya, and not a contract
 
@@ -67,10 +68,11 @@ stands from the orders shown, so the same call settles who won.
 
 ## What it takes to build
 
-1. **The audit behind a C interface.** `libxayagame` is C++ and this game is Rust. A small crate builds the
-   audit as a static library with a few plain functions (bytes in, a verdict out), which a C++ GSP links. The
-   audit is integer maths and hashes throughout, so every node gets the same answer; its threads change the time
-   it takes and not the result.
+1. **The audit behind a C interface.** Done: `crates/capi` builds `libpsi_rts.a`, and `include/psi_rts.h` has
+   its four functions (bytes in, a verdict out). `libxayagame` is C++ and this game is Rust, so this is what a
+   GSP links; a C++ program in the crate's tests links it and gets the audit's rulings. The audit is integer
+   maths and hashes throughout, so every node gets the same answer; its threads change the time it takes and
+   not the result.
 2. **The claim check.** Done: `split::audit::dispute`, above, and its tests in `crates/split/tests/audit.rs`.
 3. **The GSP.** Host, join, result and dispute moves, the stakes, and the time limits in blocks. The roguelike's
    duel code is the model for all of it.
