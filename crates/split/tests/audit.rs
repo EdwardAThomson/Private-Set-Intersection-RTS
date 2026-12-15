@@ -6,7 +6,7 @@ use sim::kinds::Kind;
 use sim::map::Map;
 use sim::side::{Order, Record, Shot, Side};
 use sim::Cell;
-use split::audit::{audit_from, Report, Reveal, Sent, Shown, Transcript, Verdict};
+use split::audit::{audit_from, dispute_from, Claim, Report, Reveal, Sent, Shown, Transcript, Verdict};
 use split::{Duel, Error, Hack, Keys, Seat, Settings};
 
 const SMALL: Settings = Settings { block: 1, sight_room: 512, held_room: 64 };
@@ -309,4 +309,141 @@ fn what_a_player_shows_is_signed_so_that_it_can_be_handed_on() {
     assert!(!forged.signed_for(&transcript));
     let other = Duel::from_sides(sides, [Keys::from_phrase("first"), Keys::from_phrase("third")], SMALL);
     assert!(!shown[0].signed_for(&other.transcript()));
+}
+
+/// The record's entries as claims, each with its place.
+fn claims(transcript: &Transcript) -> Vec<Claim> {
+    (0..transcript.entries.len()).map(|index| transcript.claim(index).unwrap()).collect()
+}
+
+/// A judge that is handed what both players show and one entry, and never the record.
+fn ruling(sides: &[Side; 2], transcript: &Transcript, reveals: &[Reveal; 2], held_up: &[Claim]) -> Verdict {
+    let bare = Transcript { entries: Vec::new(), ..transcript.clone() };
+    dispute_from(sides.clone(), &bare, reveals, held_up)
+}
+
+/// The seven hacked clients of the tests above, each with the match it is played in.
+fn cheats() -> Vec<(&'static str, [Side; 2], u32, u32, Hack)> {
+    let battle = battle();
+    let peek = (0..6).flat_map(|y| (0..6).map(move |x| Cell::new(x, y))).collect();
+    let hide = battle[1].entities().filter(|e| e.kind == Kind::Tank).map(|e| e.id).collect();
+    let decoy = (Cell::new(20, 5), Record { unit: Some((9999, Kind::Tank, 300)), ..Record::default() });
+    let shot = Shot { shooter: 9999, kind: Kind::Artillery, from: Cell::new(9, 5), at: Cell::new(2, 2), target: None };
+    let siege = siege();
+    let Verdict::Honest { turns: fell, .. } = verdict(&siege, 200, None) else { panic!() };
+    vec![
+        ("peek", battle.clone(), 14, 10, Hack { peek, ..Hack::default() }),
+        ("hide", battle.clone(), 14, 10, Hack { hide, ..Hack::default() }),
+        ("decoy", battle.clone(), 14, 10, Hack { decoy: Some(decoy), ..Hack::default() }),
+        ("phantom", battle.clone(), 14, 11, Hack { phantom: Some(shot), ..Hack::default() }),
+        ("shrug", battle.clone(), 60, 0, Hack { shrug: true, ..Hack::default() }),
+        ("mint", battle, 14, 10, Hack { mint: 500, ..Hack::default() }),
+        ("deny", siege, fell + 5, 0, Hack { deny: true, ..Hack::default() }),
+    ]
+}
+
+#[test]
+fn one_entry_of_the_record_is_enough_to_catch_each_cheat() {
+    for (name, sides, turns, at, hack) in cheats() {
+        let (transcript, reveals) = played(&sides, turns, Some((at, hack)));
+        let whole = audit_from(sides.clone(), &transcript, &reveals);
+        let Verdict::Fraud { player: 1, turn, message } = whole else { panic!("{name}: the audit found {whole:?}") };
+        let claims = claims(&transcript);
+        let first = claims.iter().position(|c| (c.player, c.turn, c.kind) == (1, turn, message)).unwrap();
+
+        // The false entry alone, 102 bytes, gives the verdict the whole record gives.
+        assert_eq!(claims[first].encode().len(), 102);
+        assert_eq!(ruling(&sides, &transcript, &reveals, &[claims[first]]), whole, "{name}");
+        // Every entry before it is what an honest machine sends, whoever holds it up.
+        let before = ruling(&sides, &transcript, &reveals, &claims[..first]);
+        assert!(matches!(before, Verdict::Honest { .. }), "{name}: {before:?}");
+        // And all of them at once is the audit.
+        assert_eq!(ruling(&sides, &transcript, &reveals, &claims), whole, "{name}");
+    }
+}
+
+#[test]
+fn a_cheat_cannot_turn_the_dispute_on_the_honest_player() {
+    let mut turned = 0;
+    for (name, sides, turns, at, hack) in cheats() {
+        let (transcript, reveals) = played(&sides, turns, Some((at, hack)));
+        let Verdict::Fraud { turn, message, .. } = audit_from(sides.clone(), &transcript, &reveals) else { panic!() };
+        let claims = claims(&transcript);
+        let first = claims.iter().position(|c| (c.player, c.turn, c.kind) == (1, turn, message)).unwrap();
+        // After the first false message the honest machine answers what it was sent, and some of what it then
+        // sends is not what the replay sends. Held up alone, such an entry does blame the honest player.
+        let Some(theirs) = claims[first..].iter().find(|c| {
+            c.player == 0
+                && ruling(&sides, &transcript, &reveals, &[**c]) != Verdict::Honest { turns, lost: [false; 2] }
+        }) else {
+            continue;
+        };
+        turned += 1;
+        let alone = ruling(&sides, &transcript, &reveals, &[*theirs]);
+        assert!(matches!(alone, Verdict::Fraud { player: 0, .. }), "{name}: {alone:?}");
+        // The honest player answers with the cheat's earlier entry, and the earliest false message wins.
+        assert_eq!(
+            ruling(&sides, &transcript, &reveals, &[*theirs, claims[first]]),
+            Verdict::Fraud { player: 1, turn, message },
+            "{name}"
+        );
+    }
+    assert!(turned >= 3, "only {turned} of the cheats left the honest player with an entry to be blamed for");
+}
+
+#[test]
+fn an_honest_match_has_no_entry_that_can_be_held_against_anyone() {
+    let sides = battle();
+    let (transcript, reveals) = played(&sides, 30, None);
+    let claims = claims(&transcript);
+    assert_eq!(ruling(&sides, &transcript, &reveals, &claims), Verdict::Honest { turns: 30, lost: [false, false] });
+    // With no claim at all the judge still learns how the game stands, from the orders shown.
+    assert_eq!(ruling(&sides, &transcript, &reveals, &[]), Verdict::Honest { turns: 30, lost: [false, false] });
+    let sides = siege();
+    let (transcript, reveals) = played(&sides, 200, None);
+    let Verdict::Honest { lost, .. } = ruling(&sides, &transcript, &reveals, &[]) else { panic!() };
+    assert_eq!(lost, [false, true]);
+}
+
+#[test]
+fn a_claim_is_good_in_one_place_only() {
+    let sides = battle();
+    let (transcript, reveals) = played(&sides, 14, None);
+    let claims = claims(&transcript);
+    let real = claims[20];
+    assert!(real.signed_in(&transcript));
+    assert_eq!(Claim::decode(&real.encode()).unwrap(), real);
+    assert!(Claim::decode(&real.encode()[1..]).is_err());
+
+    // Moved to another turn, given to the other player, or called another kind, it is signed for nothing, and
+    // the judge passes it over.
+    let moved = Claim { turn: real.turn + 1, ..real };
+    let given = Claim { player: 1 - real.player, ..real };
+    let called = Claim { kind: if real.kind == Sent::Turn { Sent::Ask } else { Sent::Turn }, ..real };
+    for forged in [moved, given, called] {
+        assert!(!forged.signed_in(&transcript));
+        let found = ruling(&sides, &transcript, &reveals, &[forged]);
+        assert_eq!(found, Verdict::Honest { turns: 14, lost: [false, false] });
+    }
+    // An entry from another match of the same players, with other keys for the match, is signed for nothing here.
+    let other = Duel::from_sides(sides.clone(), [Keys::from_phrase("third"), Keys::from_phrase("second")], SMALL);
+    assert!(!real.signed_in(&other.transcript()));
+}
+
+#[test]
+fn a_player_who_signs_two_messages_for_one_place_is_caught_by_the_false_one() {
+    // The same match played twice, the second time with other orders from the second player: it has now signed
+    // two turn messages for one turn of one match. Whichever orders it shows, the other entry is false.
+    let sides = battle();
+    let (first, reveals) = played(&sides, 14, None);
+    let mut duel = Duel::from_sides(sides.clone(), keys(), SMALL);
+    for turn in 0..14 {
+        let stray = Order::Move { units: sides[1].entities().map(|e| e.id).collect(), to: Cell::new(30, 2) };
+        let second = vec![if turn == 5 { vec![stray] } else { Vec::new() }, Vec::new()];
+        duel.turn([&[Vec::new(), Vec::new()], &second]).unwrap();
+    }
+    let second = duel.transcript();
+    assert_eq!(first.id(), second.id());
+    let other = claims(&second).into_iter().find(|c| (c.player, c.turn, c.kind) == (1, 5, Sent::Turn)).unwrap();
+    assert_eq!(ruling(&sides, &first, &reveals, &[other]), Verdict::Fraud { player: 1, turn: 5, message: Sent::Turn });
 }

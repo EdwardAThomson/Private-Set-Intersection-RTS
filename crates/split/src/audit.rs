@@ -134,29 +134,14 @@ pub fn audit(transcript: &Transcript, reveals: &[Reveal; 2]) -> Verdict {
 
 /// Audits a match that began from two sides as they stood.
 pub fn audit_from(sides: [Side; 2], transcript: &Transcript, reveals: &[Reveal; 2]) -> Verdict {
-    let settings = transcript.settings;
-    let mut publics = [[0u8; 32]; 2];
-    for player in 0..2 {
-        let Ok(hello) = Hello::read(&transcript.hellos[player]) else {
-            return Verdict::BadRecord("a greeting cannot be read, or is not signed");
-        };
-        if hello.player as usize != player || hello.settings != settings || hello.map != map_hash(&transcript.map) {
-            return Verdict::BadRecord("a greeting is for another seat, map or settings");
-        }
-        if hello.master != master_commitment(&reveals[player].master) {
-            return Verdict::WrongKey { player };
-        }
-        publics[player] = hello.public;
-    }
-    let id = match_id([&transcript.hellos[0], &transcript.hellos[1]]);
-
-    let [first, second] = sides;
-    let mut halves =
-        [Half::from_side(first, reveals[0].master, settings), Half::from_side(second, reveals[1].master, settings)];
+    let (publics, id) = match parties(transcript, reveals) {
+        Ok(parties) => parties,
+        Err(verdict) => return verdict,
+    };
     let mut entries = transcript.entries.iter().enumerate();
     // Checks the next entry of the record against the message an honest machine sends. `Ok(false)` at the end
     // of the record.
-    let mut next = |player: usize, turn: u32, message: Sent, honest: &[u8]| -> Result<bool, Verdict> {
+    let next = |player: usize, turn: u32, message: Sent, honest: &[u8]| -> Result<bool, Verdict> {
         let Some((at, entry)) = entries.next() else { return Ok(false) };
         if !entry.signed_by(&publics[player], &id, turn, message) {
             return Err(Verdict::BadSignature { entry: at });
@@ -166,6 +151,48 @@ pub fn audit_from(sides: [Side; 2], transcript: &Transcript, reveals: &[Reveal; 
         }
         Ok(true)
     };
+    match replay(sides, transcript.settings, reveals, u32::MAX, next) {
+        Ok((turns, lost)) => Verdict::Honest { turns, lost },
+        Err(verdict) => verdict,
+    }
+}
+
+/// Both players' public keys and the match's id, once the greetings are found to be for this record and each
+/// player to have shown the master key it promised.
+fn parties(transcript: &Transcript, reveals: &[Reveal; 2]) -> Result<([[u8; 32]; 2], [u8; 32]), Verdict> {
+    let mut publics = [[0u8; 32]; 2];
+    for player in 0..2 {
+        let Ok(hello) = Hello::read(&transcript.hellos[player]) else {
+            return Err(Verdict::BadRecord("a greeting cannot be read, or is not signed"));
+        };
+        if hello.player as usize != player
+            || hello.settings != transcript.settings
+            || hello.map != map_hash(&transcript.map)
+        {
+            return Err(Verdict::BadRecord("a greeting is for another seat, map or settings"));
+        }
+        if hello.master != master_commitment(&reveals[player].master) {
+            return Err(Verdict::WrongKey { player });
+        }
+        publics[player] = hello.public;
+    }
+    Ok((publics, match_id([&transcript.hellos[0], &transcript.hellos[1]])))
+}
+
+/// Plays two honest machines from `sides`, with the master keys and orders the players showed, and hands
+/// `each` every message in the order it is sent: its sender, its turn, its kind and its bytes. `each` stops the
+/// replay with `Ok(false)`, or with a verdict; it also stops after `limit` turns. Returns the turns played and
+/// who has lost.
+fn replay(
+    sides: [Side; 2],
+    settings: Settings,
+    reveals: &[Reveal; 2],
+    limit: u32,
+    mut each: impl FnMut(usize, u32, Sent, &[u8]) -> Result<bool, Verdict>,
+) -> Result<(u32, [bool; 2]), Verdict> {
+    let [first, second] = sides;
+    let mut halves =
+        [Half::from_side(first, reveals[0].master, settings), Half::from_side(second, reveals[1].master, settings)];
     let stopped = |player: usize, turn: u32, error: Error| match error {
         Error::NoRoom { .. } => Verdict::NoRoom { player, turn },
         _ => Verdict::BadRecord("the honest replay could not go on"),
@@ -174,47 +201,174 @@ pub fn audit_from(sides: [Side; 2], transcript: &Transcript, reveals: &[Reveal; 
     let mut last: [Option<Vec<u8>>; 2] = [None, None];
     let mut lost = [false, false];
     let mut turn = 0u32;
-    let verdict = (|| -> Result<(), Verdict> {
-        loop {
-            let mut asks = Vec::new();
-            for player in 0..2 {
-                match halves[player].start_turn(last[1 - player].as_deref()) {
-                    Ok(ask) => asks.push(ask),
-                    Err(error) => return Err(stopped(player, turn, error)),
-                }
-            }
-            if let [Some(first), Some(second)] = &asks[..] {
-                if !next(0, turn, Sent::Ask, first)? || !next(1, turn, Sent::Ask, second)? {
-                    return Ok(());
-                }
-                let from_second = halves[1].answer(first).map_err(|e| stopped(1, turn, e))?;
-                let from_first = halves[0].answer(second).map_err(|e| stopped(0, turn, e))?;
-                if !next(1, turn, Sent::Answer, &from_second)? || !next(0, turn, Sent::Answer, &from_first)? {
-                    return Ok(());
-                }
-                halves[0].see(&from_second).map_err(|e| stopped(0, turn, e))?;
-                halves[1].see(&from_first).map_err(|e| stopped(1, turn, e))?;
-            }
-            for player in 0..2 {
-                let from = (turn * TICKS_PER_TURN) as usize;
-                let orders: Vec<Vec<Order>> = (from..from + TICKS_PER_TURN as usize)
-                    .map(|tick| reveals[player].orders.get(tick).cloned().unwrap_or_default())
-                    .collect();
-                let message = halves[player].end_turn(&orders).map_err(|e| stopped(player, turn, e))?;
-                if !next(player, turn, Sent::Turn, &message)? {
-                    return Ok(());
-                }
-                last[player] = Some(message);
-            }
-            turn += 1;
-            lost = [halves[0].lost(), halves[1].lost()];
-            if lost != [false, false] {
-                return Ok(());
+    loop {
+        if turn == limit {
+            return Ok((turn, lost));
+        }
+        let mut asks = Vec::new();
+        for player in 0..2 {
+            match halves[player].start_turn(last[1 - player].as_deref()) {
+                Ok(ask) => asks.push(ask),
+                Err(error) => return Err(stopped(player, turn, error)),
             }
         }
-    })();
-    match verdict {
-        Ok(()) => Verdict::Honest { turns: turn, lost },
+        if let [Some(first), Some(second)] = &asks[..] {
+            if !each(0, turn, Sent::Ask, first)? || !each(1, turn, Sent::Ask, second)? {
+                return Ok((turn, lost));
+            }
+            let from_second = halves[1].answer(first).map_err(|e| stopped(1, turn, e))?;
+            let from_first = halves[0].answer(second).map_err(|e| stopped(0, turn, e))?;
+            if !each(1, turn, Sent::Answer, &from_second)? || !each(0, turn, Sent::Answer, &from_first)? {
+                return Ok((turn, lost));
+            }
+            halves[0].see(&from_second).map_err(|e| stopped(0, turn, e))?;
+            halves[1].see(&from_first).map_err(|e| stopped(1, turn, e))?;
+        }
+        for player in 0..2 {
+            let from = (turn * TICKS_PER_TURN) as usize;
+            let orders: Vec<Vec<Order>> = (from..from + TICKS_PER_TURN as usize)
+                .map(|tick| reveals[player].orders.get(tick).cloned().unwrap_or_default())
+                .collect();
+            let message = halves[player].end_turn(&orders).map_err(|e| stopped(player, turn, e))?;
+            if !each(player, turn, Sent::Turn, &message)? {
+                return Ok((turn, lost));
+            }
+            last[player] = Some(message);
+        }
+        turn += 1;
+        lost = [halves[0].lost(), halves[1].lost()];
+        if lost != [false, false] {
+            return Ok((turn, lost));
+        }
+    }
+}
+
+const CLAIM_BYTES: usize = 1 + 4 + 1 + 32 + SIGNATURE_BYTES;
+
+/// One signed message, lifted out of a record and held up on its own: `player`'s `kind` of message of `turn`.
+///
+/// A dispute needs no more of the record than this. The entry's signature names its match, turn and kind, so
+/// it cannot be said to be from anywhere else, and with what both players show the honest message for that
+/// place can be worked out again and compared with it.
+///
+/// ```text
+/// player u8, turn u32, kind u8, the message's hash 32, its signature 64
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Claim {
+    pub player: u8,
+    pub turn: u32,
+    pub kind: Sent,
+    pub entry: Entry,
+}
+
+impl Claim {
+    /// Whether the entry is signed by its player, for this match and its place in it. A claim that is not is
+    /// evidence of nothing.
+    pub fn signed_in(&self, transcript: &Transcript) -> bool {
+        let Ok(hellos) = transcript.greetings() else { return false };
+        hellos
+            .get(self.player as usize)
+            .is_some_and(|hello| self.entry.signed_by(&hello.public, &transcript.id(), self.turn, self.kind))
+    }
+
+    /// Where the message comes in the order a match's messages are sent.
+    fn place(&self) -> (u32, usize) {
+        let within = match (self.kind, self.player) {
+            (Sent::Ask, 0) => 0,
+            (Sent::Ask, _) => 1,
+            (Sent::Answer, 1) => 2,
+            (Sent::Answer, _) => 3,
+            (Sent::Turn, 0) => 4,
+            (Sent::Turn, _) => 5,
+        };
+        (self.turn, within)
+    }
+
+    pub fn encode(&self) -> Vec<u8> {
+        let mut out = vec![self.player];
+        out.extend_from_slice(&self.turn.to_le_bytes());
+        out.push(self.kind as u8);
+        out.extend_from_slice(&self.entry.digest);
+        out.extend_from_slice(&self.entry.signature);
+        out
+    }
+
+    pub fn decode(bytes: &[u8]) -> Result<Claim, Error> {
+        let bad = Error::Message("not a claim");
+        if bytes.len() != CLAIM_BYTES || bytes[0] > 1 {
+            return Err(bad);
+        }
+        let kind = match bytes[5] {
+            0 => Sent::Ask,
+            1 => Sent::Answer,
+            2 => Sent::Turn,
+            _ => return Err(bad),
+        };
+        Ok(Claim {
+            player: bytes[0],
+            turn: u32::from_le_bytes(bytes[1..5].try_into().unwrap()),
+            kind,
+            entry: Entry { digest: bytes[6..38].try_into().unwrap(), signature: bytes[38..].try_into().unwrap() },
+        })
+    }
+}
+
+/// Rules on a match from what both players show and single entries of its record, for a judge that cannot be
+/// handed the whole record (a chain, say: the record is megabytes, a claim is 102 bytes).
+///
+/// Only `transcript`'s map, settings and greetings are read; its entries are not, and may be empty. The
+/// honest machines are played again from the start. A claim whose entry is not the message an honest machine
+/// sends at that place, or that is for a place where an honest machine sends nothing, is false, and the
+/// verdict is fraud by the player who signed the *earliest* false claim. Earliest matters: after a cheat's
+/// first false message the honest machine answers what it was sent, so its own later messages differ from the
+/// replay too, and the cheat may hold one up. The honest player answers with any earlier false entry of the
+/// cheat's, and there always is one. With no false claim the verdict is the honest game's: how it stands, from
+/// the orders both players showed, at the end of the longer of the two.
+///
+/// Two kinds of claim are passed over: one that is not signed for its place ([`Claim::signed_in`]), and one
+/// for a turn past the orders shown, where there is nothing to play it against (a match that was cut short in
+/// the middle of a turn leaves such entries behind, honestly).
+pub fn dispute(transcript: &Transcript, reveals: &[Reveal; 2], claims: &[Claim]) -> Verdict {
+    let map = std::sync::Arc::new(transcript.map.clone());
+    dispute_from([Side::new(map.clone(), 0), Side::new(map, 1)], transcript, reveals, claims)
+}
+
+/// As [`dispute`], for a match that began from two sides as they stood.
+pub fn dispute_from(sides: [Side; 2], transcript: &Transcript, reveals: &[Reveal; 2], claims: &[Claim]) -> Verdict {
+    if let Err(verdict) = parties(transcript, reveals) {
+        return verdict;
+    }
+    let mut open: Vec<&Claim> = claims.iter().filter(|claim| claim.signed_in(transcript)).collect();
+    open.sort_by_key(|claim| claim.place());
+    let fraud = |claim: &Claim| Verdict::Fraud { player: claim.player as usize, turn: claim.turn, message: claim.kind };
+
+    let mut at = 0;
+    let each = |player: usize, turn: u32, kind: Sent, honest: &[u8]| -> Result<bool, Verdict> {
+        let here =
+            Claim { player: player as u8, turn, kind, entry: Entry { digest: [0; 32], signature: [0; 64] } }.place();
+        let digest = *blake3::hash(honest).as_bytes();
+        while let Some(claim) = open.get(at) {
+            if claim.place() > here {
+                break;
+            }
+            // A claim for a place the replay has gone past is for a message an honest machine never sends.
+            if claim.place() < here || claim.entry.digest != digest {
+                return Err(fraud(claim));
+            }
+            at += 1;
+        }
+        Ok(true)
+    };
+    let ticks = reveals[0].orders.len().max(reveals[1].orders.len());
+    let limit = ticks.div_ceil(TICKS_PER_TURN as usize).min(u32::MAX as usize) as u32;
+    match replay(sides, transcript.settings, reveals, limit, each) {
+        // A claim left over when a player had lost is for a message an honest machine never sends: the game
+        // was over. One left over when the orders ran out is passed over.
+        Ok((turns, lost)) if lost != [false, false] => {
+            open.get(at).map_or(Verdict::Honest { turns, lost }, |claim| fraud(claim))
+        }
+        Ok((turns, lost)) => Verdict::Honest { turns, lost },
         Err(verdict) => verdict,
     }
 }
@@ -236,6 +390,23 @@ impl Transcript {
     /// What names the match: a hash of both greetings.
     pub fn id(&self) -> [u8; 32] {
         match_id([&self.hellos[0], &self.hellos[1]])
+    }
+
+    /// The record's entry `index` as a claim: the entry, and whose message of which turn it is.
+    pub fn claim(&self, index: usize) -> Option<Claim> {
+        let entry = *self.entries.get(index)?;
+        let mut at = 0;
+        for turn in 0u32.. {
+            let sight = [(0, Sent::Ask), (1, Sent::Ask), (1, Sent::Answer), (0, Sent::Answer)];
+            let sight = if turn.is_multiple_of(SIGHT_EVERY) { &sight[..] } else { &[] };
+            for (player, kind) in sight.iter().chain(&[(0, Sent::Turn), (1, Sent::Turn)]) {
+                if at == index {
+                    return Some(Claim { player: *player, turn, kind: *kind, entry });
+                }
+                at += 1;
+            }
+        }
+        None
     }
 
     /// Whether the record is sound, with neither player's key: both greetings are good, and every entry is
