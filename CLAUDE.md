@@ -50,6 +50,11 @@ python3 tools/figures/figures.py             # draws docs/figures again (--check
   its side, its master key and what it was sent, and from nothing else: no clock, no randomness, no thread
   order. A new message or field needs its cheat in `split::Hack` and a test in `tests/audit.rs` that it is
   caught. The signing key is never derived from the master key.
+- **A dispute needs one entry, and the earliest false one wins.** `split::audit::dispute` rules from what both
+  players show and single `audit::Claim`s, with no record, for a judge that cannot be handed megabytes
+  (`docs/xaya.md`). It must give the verdict `audit` gives when handed the first false entry. After a cheat's
+  first lie the honest machine's own messages differ from the replay, so a ruling may never rest on a false
+  claim while an earlier one is among those handed in.
 - **A judge is handed signatures, not trust.** `judge::Judge` takes a `split::audit::Report` from anyone, so
   whatever counts against a player must be signed by that player: each message for its match, turn and kind
   (`sign::Entry`), and what it shows afterwards (`audit::Shown`). The judge refuses a report that is not sound

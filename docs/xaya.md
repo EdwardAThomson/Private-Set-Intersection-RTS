@@ -1,6 +1,6 @@
 # psi-rts on Xaya: a chain as the judge
 
-This is a design note. None of it is built. It says how a match of this game could be staked, settled and
+This is a design note. Only its dispute check is built (`split::audit::dispute`); the rest is not. It says how a match of this game could be staked, settled and
 disputed on a blockchain through the [Xaya](https://xaya.io) framework, and what would have to be written.
 [enforcement.md](enforcement.md) sets out why one would want a judge that nobody runs; this note is about one
 way to get it.
@@ -34,7 +34,7 @@ Nothing about a turn is ever posted. The chain sees a match three times at most.
 | **Host** | first player | Its greeting (`sign::Hello`: signing key, the master key's hash, settings, map hash) and a stake | 173 bytes and the stake |
 | **Join** | second player | Its greeting and a stake. The two greetings give the match its id | the same |
 | **Result** | both | Each signs the same line: this match, this many turns, who lost | under 200 bytes each |
-| **Dispute** | either, if they do not agree | See below | 6 kB a player, and 96 bytes a claim |
+| **Dispute** | either, if they do not agree | See below | 6 kB a player, and 102 bytes a claim |
 
 When both post the same result, the GSP pays out and plays nothing again. That is the usual end, and it costs
 two small moves. It is the roguelike's mutual-consent settlement, unchanged.
@@ -49,7 +49,7 @@ With both shown, every node can play both honest machines again from the start (
 have is the record of what was really sent: 451 kB for that same game, too much to post. It does not need all of
 it. Each message was signed for its match, turn and kind (`sign::Entry`), so a single entry stands on its own:
 
-1. The accuser posts one signed entry of the other player's: 96 bytes.
+1. The accuser posts one signed entry of the other player's with its place (`audit::Claim`): 102 bytes.
 2. The GSP plays the match again up to that turn. If the honest machine would have sent a message with another
    hash, the signer is a cheat.
 
@@ -59,15 +59,19 @@ one of those. So a claim opens a short window in which the accused may answer wi
 accuser's that fails the same check. The earliest false message wins, which is what the audit's verdict already
 means: the first message an honest machine would not have sent.
 
+This check is written and tested: `split::audit::dispute` takes the greetings, what both players show and any
+number of claims, and never the record. Each of the seven hacked clients in the tests is caught by its one false
+entry, with the verdict the whole record gives; an honest player's later entry, held up alone, does blame the
+honest player, and the cheat's earlier one puts it right. With no false claim the verdict is how the honest game
+stands from the orders shown, so the same call settles who won.
+
 ## What it takes to build
 
 1. **The audit behind a C interface.** `libxayagame` is C++ and this game is Rust. A small crate builds the
    audit as a static library with a few plain functions (bytes in, a verdict out), which a C++ GSP links. The
    audit is integer maths and hashes throughout, so every node gets the same answer; its threads change the time
    it takes and not the result.
-2. **The claim check.** A function that takes two `Shown` and one `Entry` and says whether that entry is what
-   an honest machine sends. It is the audit stopped early. It needs its tests: each of the seven hacked clients
-   caught by a single entry, and an honest player cleared by the earlier one.
+2. **The claim check.** Done: `split::audit::dispute`, above, and its tests in `crates/split/tests/audit.rs`.
 3. **The GSP.** Host, join, result and dispute moves, the stakes, and the time limits in blocks. The roguelike's
    duel code is the model for all of it.
 4. **The client.** The player's program posts the moves and, on a dispute, what it shows. The match itself, the
