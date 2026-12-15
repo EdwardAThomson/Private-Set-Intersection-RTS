@@ -142,6 +142,7 @@ watching, and the browser page.
 | [docs/plan.md](docs/plan.md) | The design in full, and the steps it was built in |
 | [docs/limits.md](docs/limits.md) | What it protects and what it does not |
 | [docs/enforcement.md](docs/enforcement.md) | Who can judge a cheat, a blockchain as judge, and what prevention would take |
+| [docs/xaya.md](docs/xaya.md) | A design note, not built: stakes and disputes on a chain through the Xaya framework |
 | [docs/speed.md](docs/speed.md) | What a sight test costs in time and bytes |
 | [docs/playing.md](docs/playing.md) | Playing, two machines, replays, watching, the browser page |
 | [docs/figures](docs/figures/README.md) | Drawings and charts, light and dark, for writing and talking about this |
