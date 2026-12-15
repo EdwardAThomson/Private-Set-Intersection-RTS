@@ -1,9 +1,9 @@
 # psi-rts on Xaya: a chain as the judge
 
-This is a design note. Only its dispute check is built (`split::audit::dispute`); the rest is not. It says how a match of this game could be staked, settled and
-disputed on a blockchain through the [Xaya](https://xaya.io) framework, and what would have to be written.
-[enforcement.md](enforcement.md) sets out why one would want a judge that nobody runs; this note is about one
-way to get it.
+This is a design note. Only its dispute check is built (`split::audit::dispute`); the rest is not. It says how
+a match of this game could be staked, settled and disputed on a blockchain through the [Xaya](https://xaya.io)
+framework, and what would have to be written. [enforcement.md](enforcement.md) sets out why one would want a
+judge that nobody runs; this note is about one way to get it.
 
 ## Why Xaya, and not a contract
 
