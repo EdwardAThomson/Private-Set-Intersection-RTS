@@ -46,6 +46,11 @@ int main(int argc, char **argv) {
     CHECK(verdict.kind == PSI_RTS_FRAUD && verdict.player == 1 && verdict.turn == 3);
     CHECK(verdict.message == PSI_RTS_TURN);
 
+    // What a player shows is its own, for its own seat.
+    CHECK(psi_rts_shown_signed(record.data(), record.size(), first.data(), first.size(), 0) == 1);
+    CHECK(psi_rts_shown_signed(record.data(), record.size(), first.data(), first.size(), 1) == 0);
+    CHECK(psi_rts_shown_signed(record.data(), record.size(), claim.data(), claim.size(), 0) == PSI_RTS_UNREADABLE);
+
     // With no claim the ruling is how the honest game stands.
     CHECK(psi_rts_dispute(record.data(), record.size(), first.data(), first.size(), second.data(), second.size(),
                           nullptr, 0, &verdict) == PSI_RTS_OK);

@@ -54,6 +54,8 @@ const char SCHEMA[] = R"(
     `turns_guest` INTEGER NULL,
     `lost0_guest` INTEGER NULL,
     `lost1_guest` INTEGER NULL,
+    -- The height at which the second player showed in a dispute: the time for claims runs from here.
+    `shown_at` INTEGER NULL,
     -- What each player showed in a dispute.
     `shown_host` BLOB NULL,
     `shown_guest` BLOB NULL,

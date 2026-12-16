@@ -62,6 +62,14 @@ to say the same or either to dispute, which is also the grace a player who dropp
 player says a result once. Both saying nobody lost is void at once. A pair of greetings is one match and never
 a second, or the first one's signatures would hold in it.
 
+A dispute, as built: either player may dispute a match being played, and from then it is over as a game. Each
+has `SHOW_BLOCKS` (900) to show; one who has not loses its stake to the one who has, and if neither has the
+match is void. Once both have shown, either has `CLAIM_BLOCKS` (900) to hold up entries, since a player can
+only find the other's false message after seeing what the other shows. Then `psi_rts_dispute` is called once.
+What is shown and each claim is checked for its signature as it comes (`psi_rts_shown_signed`,
+`psi_rts_claim_signed`), so the ruling is never handed bytes nobody signed. A player who disputes a game still
+being played gets a void match at best: it must show too, and a game nobody had lost is void.
+
 **Stakes are points to begin with.** This game has no currency. Each name starts with a number of points in
 the processor's table and stakes those; the table is the ladder. Staking a chain's own coin means payments to
 an address the game controls, and is left for later.
@@ -78,7 +86,7 @@ no map of the game's. A greeting holds its map's hash, so the map is found among
 - [x] 2. The schema and the move parser: every move read and refused or taken, with unit tests that need no
   framework (SQLite and JSON only), as the roguelike's are.
 - [x] 3. The rules: host, join, result, the time limits, and points paid. Unit tests for each path.
-- [ ] 4. The dispute: show, claim, the ruling through `libpsi_rts.a`. Unit tests with files of real matches,
+- [x] 4. The dispute: show, claim, the ruling through `libpsi_rts.a`. Unit tests with files of real matches,
   written by a small Rust tool: an honest match, each kind of cheat, a player who does not show.
 - [ ] 5. The daemon on `libxayagame`, and state as JSON for a client to read.
 - [ ] 6. A devnet test in Python: two names host and join, a result is agreed; then a cheat is disputed and

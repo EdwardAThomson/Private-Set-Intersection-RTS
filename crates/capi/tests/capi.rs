@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use std::process::Command;
 
 use psi_rts::{
-    psi_rts_audit, psi_rts_case, psi_rts_claim_signed, psi_rts_dispute, psi_rts_match_id, CVerdict, CLAIM_BYTES, FRAUD,
-    HONEST, NOT_SHOWN, NOT_SIGNED, NO_MATCH, OK, TOO_SMALL, UNREADABLE, WRONG_KEY,
+    psi_rts_audit, psi_rts_case, psi_rts_claim_signed, psi_rts_dispute, psi_rts_match_id, psi_rts_shown_signed,
+    CVerdict, CLAIM_BYTES, FRAUD, HONEST, NOT_SHOWN, NOT_SIGNED, NO_MATCH, OK, TOO_SMALL, UNREADABLE, WRONG_KEY,
 };
 use sim::map::Map;
 use sim::Cell;
@@ -217,6 +217,37 @@ fn two_greetings_make_the_record_a_dispute_is_ruled_from() {
     let map = sim::mapgen::named("crossing").unwrap();
     let odd = Duel::new(map, [Keys::from_phrase("first"), Keys::from_phrase("second")], other).transcript();
     assert_eq!(case_of([hellos[0], &odd.hellos[1]], 1 << 16).unwrap_err().0, NO_MATCH);
+}
+
+fn shown_signed(record: &[u8], shown: &[u8], player: u8) -> i32 {
+    unsafe { psi_rts_shown_signed(record.as_ptr(), record.len(), shown.as_ptr(), shown.len(), player) }
+}
+
+#[test]
+fn what_a_player_shows_is_checked_one_at_a_time() {
+    let (record, [first, second], claim) = case();
+    assert_eq!(shown_signed(&record, &first, 0), 1);
+    assert_eq!(shown_signed(&record, &second, 1), 1);
+    assert_eq!(shown_signed(&record, &first, 1), 0, "it is for the other seat");
+    assert_eq!(shown_signed(&record, &first, 2), 0);
+
+    // Another player's signature over the same reveal, and a reveal changed after it was signed.
+    let duel = played(true);
+    let theirs = duel.shown();
+    let stolen = Shown { signature: theirs[1].signature, ..theirs[0].clone() };
+    assert_eq!(shown_signed(&record, &stolen.encode(), 0), 0);
+    let mut changed = theirs[0].clone();
+    changed.reveal.master[0] ^= 1;
+    assert_eq!(shown_signed(&record, &changed.encode(), 0), 0);
+
+    // What is shown for another match is not shown for this one.
+    let other = on_a_map(true);
+    let elsewhere = Transcript { entries: Vec::new(), ..other.transcript() }.encode();
+    assert_eq!(shown_signed(&elsewhere, &first, 0), 0);
+
+    assert_eq!(shown_signed(&record, &claim.encode(), 0), UNREADABLE);
+    assert_eq!(shown_signed(&claim.encode(), &first, 0), UNREADABLE);
+    assert_eq!(unsafe { psi_rts_shown_signed(std::ptr::null(), 4, first.as_ptr(), first.len(), 0) }, UNREADABLE);
 }
 
 /// Builds `tests/link.cpp` against the static library and runs it on files of a match. Skipped, and says so,

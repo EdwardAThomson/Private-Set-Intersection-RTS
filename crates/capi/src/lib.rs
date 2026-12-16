@@ -209,6 +209,33 @@ pub unsafe extern "C" fn psi_rts_claim_signed(
     }
 }
 
+/// `psi_rts_shown_signed` of the header.
+///
+/// # Safety
+/// Each pointer must point at as many bytes as the length after it says.
+#[no_mangle]
+pub unsafe extern "C" fn psi_rts_shown_signed(
+    record: *const u8,
+    record_length: usize,
+    shown: *const u8,
+    shown_length: usize,
+    player: u8,
+) -> i32 {
+    let (Some(record), Some(shown)) = (bytes(record, record_length), bytes(shown, shown_length)) else {
+        return UNREADABLE;
+    };
+    let signed = catch_unwind(|| {
+        let transcript = Transcript::decode(record).map_err(|_| UNREADABLE)?;
+        let shown = Shown::decode(shown).map_err(|_| UNREADABLE)?;
+        Ok::<bool, i32>(shown.player == player && shown.signed_for(&transcript))
+    });
+    match signed {
+        Ok(Ok(signed)) => signed as i32,
+        Ok(Err(why)) => why,
+        Err(_) => FAILED,
+    }
+}
+
 /// `psi_rts_match_id` of the header.
 ///
 /// # Safety
