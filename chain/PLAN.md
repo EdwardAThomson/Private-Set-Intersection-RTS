@@ -42,7 +42,7 @@ All under one game id. A match is named by its id (`psi_rts_match_id`), which bo
 | Move | From | Holds | The processor |
 | --- | --- | --- | --- |
 | `host` | first player | its greeting, a stake | opens a match and holds the stake; the greeting names the map by its hash |
-| `join` | second player | the host's name, its greeting, a stake | checks both greetings are for one of the game's maps and one set of settings; the match is on, and the block is noted |
+| `join` | second player | the match's number, its greeting, the same stake | checks both greetings are for one of the game's maps and one set of settings; the match is on, and the block is noted |
 | `result` | each player | the match, the turns played, who lost | when both say the same, pays out; nothing is replayed |
 | `dispute` | either | the match | opens a dispute; from here both must show |
 | `show` | each player | what it shows (`audit::Shown`), base64 | checks it is signed by that player for this match, and keeps it |
@@ -55,6 +55,12 @@ Time limits are counted in blocks, and each is a constant of the rules:
 - in a dispute, a player who has not shown by the limit loses its stake to the other;
 - when the time for claims ends, the processor calls `psi_rts_dispute` once and rules: fraud loses the stake,
   a wrong key loses the stake, an honest game is paid as it stands, and a game nobody had lost is void.
+
+As built (`rules.hpp`): a hosted match is closed after `JOIN_BLOCKS` (1800). A match being played has no limit
+of its own; the count starts when a player first says how it ended, and the other then has `RESULT_BLOCKS` (900)
+to say the same or either to dispute, which is also the grace a player who dropped out has to come back. A
+player says a result once. Both saying nobody lost is void at once. A pair of greetings is one match and never
+a second, or the first one's signatures would hold in it.
 
 **Stakes are points to begin with.** This game has no currency. Each name starts with a number of points in
 the processor's table and stakes those; the table is the ladder. Staking a chain's own coin means payments to
@@ -71,7 +77,7 @@ no map of the game's. A greeting holds its map's hash, so the map is found among
 - [x] 1. `psi_rts_case` in `crates/capi` (above), with its tests and its line in the C++ link test.
 - [x] 2. The schema and the move parser: every move read and refused or taken, with unit tests that need no
   framework (SQLite and JSON only), as the roguelike's are.
-- [ ] 3. The rules: host, join, result, the time limits, and points paid. Unit tests for each path.
+- [x] 3. The rules: host, join, result, the time limits, and points paid. Unit tests for each path.
 - [ ] 4. The dispute: show, claim, the ruling through `libpsi_rts.a`. Unit tests with files of real matches,
   written by a small Rust tool: an honest match, each kind of cheat, a player who does not show.
 - [ ] 5. The daemon on `libxayagame`, and state as JSON for a client to read.

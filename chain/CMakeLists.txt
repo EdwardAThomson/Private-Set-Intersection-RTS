@@ -19,6 +19,7 @@ find_package (GTest REQUIRED)
 add_library (psirts_rules STATIC
   base64.cpp
   moves.cpp
+  rules.cpp
   schema.cpp
 )
 target_include_directories (psirts_rules PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -27,6 +28,7 @@ target_link_libraries (psirts_rules PUBLIC PkgConfig::JSONCPP PkgConfig::SQLITE)
 add_executable (psirts_tests
   tests/base64_tests.cpp
   tests/moves_tests.cpp
+  tests/rules_tests.cpp
   tests/schema_tests.cpp
 )
 target_link_libraries (psirts_tests PRIVATE psirts_rules GTest::gtest GTest::gtest_main)
