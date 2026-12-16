@@ -69,7 +69,7 @@ no map of the game's. A greeting holds its map's hash, so the map is found among
 ## Steps
 
 - [x] 1. `psi_rts_case` in `crates/capi` (above), with its tests and its line in the C++ link test.
-- [ ] 2. The schema and the move parser: every move read and refused or taken, with unit tests that need no
+- [x] 2. The schema and the move parser: every move read and refused or taken, with unit tests that need no
   framework (SQLite and JSON only), as the roguelike's are.
 - [ ] 3. The rules: host, join, result, the time limits, and points paid. Unit tests for each path.
 - [ ] 4. The dispute: show, claim, the ruling through `libpsi_rts.a`. Unit tests with files of real matches,
