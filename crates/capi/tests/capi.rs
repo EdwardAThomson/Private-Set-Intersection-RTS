@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use std::process::Command;
 
 use psi_rts::{
-    psi_rts_audit, psi_rts_claim_signed, psi_rts_dispute, psi_rts_match_id, CVerdict, CLAIM_BYTES, FRAUD, HONEST,
-    NOT_SHOWN, NOT_SIGNED, OK, UNREADABLE, WRONG_KEY,
+    psi_rts_audit, psi_rts_case, psi_rts_claim_signed, psi_rts_dispute, psi_rts_match_id, CVerdict, CLAIM_BYTES, FRAUD,
+    HONEST, NOT_SHOWN, NOT_SIGNED, NO_MATCH, OK, TOO_SMALL, UNREADABLE, WRONG_KEY,
 };
 use sim::map::Map;
 use sim::Cell;
@@ -152,6 +152,73 @@ fn a_claim_s_signature_and_a_match_s_name_can_be_asked_for() {
     assert_eq!(id, Transcript::decode(&record).unwrap().id());
 }
 
+/// A whole dispute as a judge on a chain sees it: two greetings, what both show and one claim, on one of the
+/// game's own maps, and never a record.
+fn on_a_map(cheat: bool) -> Duel {
+    let map = sim::mapgen::named("crossing").unwrap();
+    let mut duel = Duel::new(map, [Keys::from_phrase("first"), Keys::from_phrase("second")], SMALL);
+    for turn in 0..TURNS {
+        if cheat && turn == 3 {
+            duel.seats[1].half_mut().hack(Hack { mint: 500, ..Hack::default() });
+        }
+        duel.turn([&[Vec::new(), Vec::new()], &[Vec::new(), Vec::new()]]).unwrap();
+    }
+    duel
+}
+
+fn case_of(hellos: [&[u8]; 2], room: usize) -> Result<Vec<u8>, (i32, usize)> {
+    let mut record = vec![0u8; room];
+    let mut length = 0usize;
+    let said = unsafe {
+        psi_rts_case(
+            hellos[0].as_ptr(),
+            hellos[0].len(),
+            hellos[1].as_ptr(),
+            hellos[1].len(),
+            record.as_mut_ptr(),
+            room,
+            &mut length,
+        )
+    };
+    if said == OK {
+        record.truncate(length);
+        Ok(record)
+    } else {
+        Err((said, length))
+    }
+}
+
+#[test]
+fn two_greetings_make_the_record_a_dispute_is_ruled_from() {
+    let duel = on_a_map(true);
+    let transcript = duel.transcript();
+    let hellos = [&transcript.hellos[0][..], &transcript.hellos[1][..]];
+    let bare = Transcript { entries: Vec::new(), ..transcript.clone() };
+    let made = case_of(hellos, 1 << 16).unwrap();
+    assert_eq!(made, bare.encode(), "the map was found by its hash");
+
+    let claim = (0..transcript.entries.len())
+        .map(|index| transcript.claim(index).unwrap())
+        .find(|claim| (claim.player, claim.turn, claim.kind) == (1, 3, Sent::Turn))
+        .unwrap();
+    let [first, second] = duel.shown().map(|shown| shown.encode());
+    assert_eq!(dispute(&made, [&first, &second], &claim.encode()), Ok(FRAUD_AT_3));
+
+    // Too little room: nothing but the length needed.
+    assert_eq!(case_of(hellos, 10), Err((TOO_SMALL, made.len())));
+    // The seats the wrong way round, one player twice, or a greeting that is not one.
+    assert_eq!(case_of([hellos[1], hellos[0]], 1 << 16).unwrap_err().0, NO_MATCH);
+    assert_eq!(case_of([hellos[0], hellos[0]], 1 << 16).unwrap_err().0, NO_MATCH);
+    assert_eq!(case_of([hellos[0], &hellos[1][1..]], 1 << 16).unwrap_err().0, UNREADABLE);
+    // Greetings for a map that is not one of the game's, or for other settings than the other player's.
+    let elsewhere = played(false).transcript();
+    assert_eq!(case_of([&elsewhere.hellos[0], &elsewhere.hellos[1]], 1 << 16).unwrap_err().0, NO_MATCH);
+    let other = Settings { sight_room: 256, ..SMALL };
+    let map = sim::mapgen::named("crossing").unwrap();
+    let odd = Duel::new(map, [Keys::from_phrase("first"), Keys::from_phrase("second")], other).transcript();
+    assert_eq!(case_of([hellos[0], &odd.hellos[1]], 1 << 16).unwrap_err().0, NO_MATCH);
+}
+
 /// Builds `tests/link.cpp` against the static library and runs it on files of a match. Skipped, and says so,
 /// on a machine with no C++ compiler (set `CXX` to name one).
 #[test]
@@ -163,6 +230,13 @@ fn a_cpp_program_links_the_library_and_gets_the_same_rulings() {
     }
     // target/<profile>/deps/<this test> -> target/<profile>/libpsi_rts.a
     let built = std::env::current_exe().unwrap().parent().unwrap().parent().unwrap().to_path_buf();
+    // `cargo test` does not write the static library afresh, so build it: the copy lying there may be an old one.
+    let mut cargo = Command::new(env!("CARGO"));
+    cargo.args(["build", "--quiet", "--package", "capi"]);
+    if built.ends_with("release") {
+        cargo.arg("--release");
+    }
+    assert!(cargo.status().unwrap().success(), "the library did not build");
     let library = built.join("libpsi_rts.a");
     assert!(library.exists(), "{} is not built", library.display());
     let here = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
@@ -189,6 +263,8 @@ fn a_cpp_program_links_the_library_and_gets_the_same_rulings() {
         ("first", first),
         ("second", second),
         ("claim", claim.encode()),
+        ("hello-first", on_a_map(false).transcript().hellos[0].clone()),
+        ("hello-second", on_a_map(false).transcript().hellos[1].clone()),
     ];
     let mut run = Command::new(&program);
     for (name, bytes) in files {

@@ -23,6 +23,8 @@ extern "C" {
 #define PSI_RTS_NOT_SHOWN (-2)  /* a ruling needs what both players show, and one is missing */
 #define PSI_RTS_NOT_SIGNED (-3) /* what a player shows is not signed by that player for this match */
 #define PSI_RTS_FAILED (-4)     /* the library itself failed; a fault to report */
+#define PSI_RTS_NO_MATCH (-5)   /* the two greetings do not make a match: see psi_rts_case */
+#define PSI_RTS_TOO_SMALL (-6)  /* the room given for an answer is too small; the length needed is written */
 
 #define PSI_RTS_CLAIM_BYTES 102
 
@@ -61,6 +63,16 @@ int psi_rts_dispute(const uint8_t *record, size_t record_length,
 
 /* 1 if the claim is signed by its player for this match and its place in it, 0 if it is not. */
 int psi_rts_claim_signed(const uint8_t *record, size_t record_length, const uint8_t *claim, size_t claim_length);
+
+/* Makes the record of a match that has no entries yet, from the two players' greetings: what a judge that was
+ * handed the greetings and nothing else gives psi_rts_dispute, psi_rts_claim_signed and psi_rts_match_id.
+ * PSI_RTS_NO_MATCH if the greetings are not for seats 0 and 1 in that order, do not agree on the settings, or
+ * are for no map of the game's (a greeting holds its map's hash). The record is written at `record`, which
+ * has room for `room` bytes, and its length at `length`; if the room is too small nothing is written but the
+ * length needed, and the answer is PSI_RTS_TOO_SMALL. */
+int psi_rts_case(const uint8_t *hello_first, size_t hello_first_length,
+                 const uint8_t *hello_second, size_t hello_second_length,
+                 uint8_t *record, size_t room, size_t *length);
 
 /* Writes the 32 bytes that name the record's match at `id`. */
 int psi_rts_match_id(const uint8_t *record, size_t record_length, uint8_t *id);

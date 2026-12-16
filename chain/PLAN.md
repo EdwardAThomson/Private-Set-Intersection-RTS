@@ -41,8 +41,8 @@ All under one game id. A match is named by its id (`psi_rts_match_id`), which bo
 
 | Move | From | Holds | The processor |
 | --- | --- | --- | --- |
-| `host` | first player | its greeting, a stake, a map's name | opens a match and holds the stake |
-| `join` | second player | the host's name, its greeting, a stake | checks both greetings are for that map and one set of settings; the match is on, and the block is noted |
+| `host` | first player | its greeting, a stake | opens a match and holds the stake; the greeting names the map by its hash |
+| `join` | second player | the host's name, its greeting, a stake | checks both greetings are for one of the game's maps and one set of settings; the match is on, and the block is noted |
 | `result` | each player | the match, the turns played, who lost | when both say the same, pays out; nothing is replayed |
 | `dispute` | either | the match | opens a dispute; from here both must show |
 | `show` | each player | what it shows (`audit::Shown`), base64 | checks it is signed by that player for this match, and keeps it |
@@ -62,13 +62,13 @@ an address the game controls, and is left for later.
 
 ## What the C library still needs
 
-The processor is handed greetings, not a record. `crates/capi` gets one more function: build the bare record
-(map, settings, both greetings) from two greetings and a map's name, refusing greetings that are not for that
-map or do not agree. The maps are the game's four, found by name.
+The processor is handed greetings, not a record. `crates/capi` gets one more function, `psi_rts_case`: build the
+bare record (map, settings, both greetings) from two greetings, refusing greetings that do not agree or are for
+no map of the game's. A greeting holds its map's hash, so the map is found among the game's four by that.
 
 ## Steps
 
-- [ ] 1. `psi_rts_case` in `crates/capi` (above), with its tests and its line in the C++ link test.
+- [x] 1. `psi_rts_case` in `crates/capi` (above), with its tests and its line in the C++ link test.
 - [ ] 2. The schema and the move parser: every move read and refused or taken, with unit tests that need no
   framework (SQLite and JSON only), as the roguelike's are.
 - [ ] 3. The rules: host, join, result, the time limits, and points paid. Unit tests for each path.
@@ -84,13 +84,15 @@ map or do not agree. The maps are the game's four, found by name.
 Rough size: 1,500 lines of C++, as many again of tests, 500 of Python, 400 of Rust. Seven pull requests, one a
 step.
 
-## To decide before step 3
+## Decided
 
-1. **A player who stops.** A player who is losing can stop sending. The record cannot show who went silent.
-   The plan for the first version: such a match is void and both stakes go back, and the table counts
-   unfinished matches against both names so that a habit shows. A rule that makes the silent player lose needs
-   the match to go on over the chain for a while, which is a design of its own.
-2. **How long a dispute may take a node.** A dispute replays the match once: about 20 s for a four-minute game
-   on four cores, inside the processing of a block. A limit on a match's length (say fifteen minutes of game
-   time for staked matches) keeps that bounded.
-3. **The game id and the starting points.** Names only; they are fixed once anything is public.
+1. **A player who stops.** Such a match is void and both stakes go back, and the table counts unfinished
+   matches against both names so that a habit shows. There is a window of grace first: a match is not void
+   until its limit in blocks has passed, so a player whose connection drops has that long to come back and
+   finish, and an agreed result posted inside it stands. Coming back needs the game itself to take up a match
+   again after a connection is lost, which it cannot do yet: that is a piece of the game's side (step 7), not
+   of the processor. A rule that makes the silent player lose is left for later.
+2. **No limit on a match's length.** This is a demonstration, and a limit could not be kept to anyway. The
+   cost is known: a dispute replays the match once inside the processing of a block, about 20 s for a
+   four-minute game on four cores, and longer for a longer game.
+3. **Stakes are points.** The game id is `psirts`, and a name starts with 100 points.

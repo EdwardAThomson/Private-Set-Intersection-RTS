@@ -7,13 +7,17 @@
 
 use std::panic::catch_unwind;
 
+use sim::mapgen::{named, MAPS};
 use split::audit::{audit, dispute, Claim, Report, Reveal, Shown, Transcript, Verdict};
+use split::sign::{map_hash, Hello};
 
 pub const OK: i32 = 0;
 pub const UNREADABLE: i32 = -1;
 pub const NOT_SHOWN: i32 = -2;
 pub const NOT_SIGNED: i32 = -3;
 pub const FAILED: i32 = -4;
+pub const NO_MATCH: i32 = -5;
+pub const TOO_SMALL: i32 = -6;
 
 pub const CLAIM_BYTES: usize = 102;
 
@@ -78,6 +82,25 @@ pub fn dispute_bytes(record: &[u8], shown: [&[u8]; 2], claims: &[u8]) -> Result<
     }
     let reveals = reveals(&transcript, shown)?;
     Ok(dispute(&transcript, &reveals, &claims))
+}
+
+/// The record of a match with no entries yet, from the two players' greetings, or why they do not make one.
+pub fn case_bytes(hellos: [&[u8]; 2]) -> Result<Vec<u8>, i32> {
+    let read = |bytes: &[u8]| Hello::read(bytes).map_err(|_| UNREADABLE);
+    let (first, second) = (read(hellos[0])?, read(hellos[1])?);
+    let map = MAPS.iter().filter_map(|(name, _, _)| named(name)).find(|map| map_hash(map) == first.map);
+    let Some(map) = map else { return Err(NO_MATCH) };
+    let record = Transcript {
+        map,
+        settings: first.settings,
+        hellos: [hellos[0].to_vec(), hellos[1].to_vec()],
+        entries: Vec::new(),
+    };
+    // The record's own check: seats 0 and 1 in that order, one map, one set of settings.
+    if record.greetings().is_err() || second.player != 1 {
+        return Err(NO_MATCH);
+    }
+    Ok(record.encode())
 }
 
 /// What the two players show, in seat order, once each is found signed by its player for this match.
@@ -204,6 +227,43 @@ pub unsafe extern "C" fn psi_rts_match_id(record: *const u8, record_length: usiz
     match named {
         Ok(Ok(name)) => {
             std::ptr::copy_nonoverlapping(name.as_ptr(), id, 32);
+            OK
+        }
+        Ok(Err(why)) => why,
+        Err(_) => FAILED,
+    }
+}
+
+/// `psi_rts_case` of the header.
+///
+/// # Safety
+/// Each greeting's pointer must point at as many bytes as the length after it says, `record` at room for
+/// `room` bytes, and `length` at room for a `usize`.
+#[no_mangle]
+pub unsafe extern "C" fn psi_rts_case(
+    hello_first: *const u8,
+    hello_first_length: usize,
+    hello_second: *const u8,
+    hello_second_length: usize,
+    record: *mut u8,
+    room: usize,
+    length: *mut usize,
+) -> i32 {
+    let (Some(first), Some(second)) =
+        (bytes(hello_first, hello_first_length), bytes(hello_second, hello_second_length))
+    else {
+        return UNREADABLE;
+    };
+    if length.is_null() || (record.is_null() && room > 0) {
+        return UNREADABLE;
+    }
+    match catch_unwind(|| case_bytes([first, second])) {
+        Ok(Ok(made)) => {
+            length.write(made.len());
+            if made.len() > room {
+                return TOO_SMALL;
+            }
+            std::ptr::copy_nonoverlapping(made.as_ptr(), record, made.len());
             OK
         }
         Ok(Err(why)) => why,
