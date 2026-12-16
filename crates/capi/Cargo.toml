@@ -12,7 +12,5 @@ name = "psi_rts"
 crate-type = ["staticlib", "rlib"]
 
 [dependencies]
-split = { path = "../split" }
-
-[dev-dependencies]
 sim = { path = "../sim" }
+split = { path = "../split" }

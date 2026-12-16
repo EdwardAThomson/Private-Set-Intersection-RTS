@@ -75,7 +75,8 @@ stands from the orders shown, so the same call settles who won.
    not the result.
 2. **The claim check.** Done: `split::audit::dispute`, above, and its tests in `crates/split/tests/audit.rs`.
 3. **The GSP.** Host, join, result and dispute moves, the stakes, and the time limits in blocks. The roguelike's
-   duel code is the model for all of it.
+   duel code is the model for all of it. Planned in [chain/PLAN.md](../chain/PLAN.md), with the framework's build in
+   `chain/setup.sh`.
 4. **The client.** The player's program posts the moves and, on a dispute, what it shows. The match itself, the
    connection and the judge crate stay as they are.
 

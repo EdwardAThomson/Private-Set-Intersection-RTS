@@ -1,6 +1,7 @@
 // A C++ program that links the library and rules on the files it is given, as a judge written in C++ would.
 // Arguments: an honest report, a cheat's report, the cheat's record with no entries, what the first player
-// shows, what the second shows, and the cheat's one false entry as a claim.
+// shows, what the second shows, the cheat's one false entry as a claim, and the two greetings of a match on one
+// of the game's maps.
 #include "psi_rts.h"
 
 #include <cstddef>
@@ -24,7 +25,7 @@ static std::vector<uint8_t> read(const char *path) {
     }
 
 int main(int argc, char **argv) {
-    CHECK(argc == 7);
+    CHECK(argc == 9);
     const auto honest = read(argv[1]), cheat = read(argv[2]), record = read(argv[3]);
     const auto first = read(argv[4]), second = read(argv[5]), claim = read(argv[6]);
     CHECK(!honest.empty() && !cheat.empty() && !record.empty() && claim.size() == PSI_RTS_CLAIM_BYTES);
@@ -55,6 +56,18 @@ int main(int argc, char **argv) {
     CHECK(psi_rts_audit(claim.data(), claim.size(), &verdict) == PSI_RTS_UNREADABLE);
     CHECK(psi_rts_dispute(record.data(), record.size(), first.data(), first.size(), first.data(), first.size(),
                           nullptr, 0, &verdict) == PSI_RTS_NOT_SHOWN);
+
+    // Two greetings make a record with no entries, which names its match.
+    const auto hello_first = read(argv[7]), hello_second = read(argv[8]);
+    size_t length = 0;
+    CHECK(psi_rts_case(hello_first.data(), hello_first.size(), hello_second.data(), hello_second.size(), nullptr, 0,
+                       &length) == PSI_RTS_TOO_SMALL);
+    std::vector<uint8_t> made(length);
+    CHECK(psi_rts_case(hello_first.data(), hello_first.size(), hello_second.data(), hello_second.size(),
+                       made.data(), made.size(), &length) == PSI_RTS_OK);
+    CHECK(psi_rts_match_id(made.data(), made.size(), id) == PSI_RTS_OK);
+    CHECK(psi_rts_case(hello_second.data(), hello_second.size(), hello_first.data(), hello_first.size(),
+                       made.data(), made.size(), &length) == PSI_RTS_NO_MATCH);
     std::puts("ok");
     return 0;
 }
