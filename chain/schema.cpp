@@ -43,6 +43,8 @@ const char SCHEMA[] = R"(
     `joined` INTEGER NULL,
     `disputed` INTEGER NULL,
     `closed` INTEGER NULL,
+    -- The height at which a player first said how it ended: the other's time to answer runs from here.
+    `said` INTEGER NULL,
     -- What each player said of how it ended: turns played, and whether each seat lost.
     `said_host` INTEGER NOT NULL DEFAULT 0,
     `turns_host` INTEGER NULL,
@@ -59,6 +61,9 @@ const char SCHEMA[] = R"(
     `loser` INTEGER NULL,
     `turns` INTEGER NULL
   );
+
+  -- A pair of greetings makes one match and no more: signatures for it would hold in a second.
+  CREATE UNIQUE INDEX IF NOT EXISTS `matches_by_match_id` ON `matches` (`match_id`);
 
   -- Open matches by state and age, for the time limits.
   CREATE INDEX IF NOT EXISTS `matches_by_state` ON `matches` (`state`, `id`);
