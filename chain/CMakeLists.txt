@@ -3,7 +3,7 @@
 #   cmake -S chain -B chain/build && cmake --build chain/build -j && chain/build/psirts_tests
 #
 # The rules and their tests need SQLite, jsoncpp, GoogleTest and the game's own library, libpsi_rts.a, which
-# this builds with Cargo. The daemon, when it is written, needs libxayagame as well (setup.sh).
+# this builds with Cargo. The daemon, psirtsd, is built too where libxayagame is installed (setup.sh).
 cmake_minimum_required (VERSION 3.16)
 project (psirts-chain CXX)
 
@@ -36,6 +36,7 @@ add_dependencies (psi_rts psi_rts_build)
 
 add_library (psirts_rules STATIC
   base64.cpp
+  blocks.cpp
   lib_game.cpp
   moves.cpp
   rules.cpp
@@ -46,6 +47,7 @@ target_link_libraries (psirts_rules PUBLIC PkgConfig::JSONCPP PkgConfig::SQLITE 
 
 add_executable (psirts_tests
   tests/base64_tests.cpp
+  tests/blocks_tests.cpp
   tests/dispute_tests.cpp
   tests/lib_game_tests.cpp
   tests/moves_tests.cpp
@@ -54,3 +56,18 @@ add_executable (psirts_tests
 )
 target_compile_definitions (psirts_tests PRIVATE PSIRTS_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data")
 target_link_libraries (psirts_tests PRIVATE psirts_rules GTest::gtest GTest::gtest_main)
+
+# The daemon: the rules on the Xaya framework. Left out, and said so, where the framework is not installed.
+pkg_check_modules (XAYAGAME IMPORTED_TARGET libxayagame)
+find_package (glog QUIET)
+find_package (gflags QUIET)
+if (XAYAGAME_FOUND AND glog_FOUND AND gflags_FOUND)
+  message (STATUS "libxayagame found: building psirtsd")
+  add_executable (psirtsd
+    logic.cpp
+    main.cpp
+  )
+  target_link_libraries (psirtsd PRIVATE psirts_rules PkgConfig::XAYAGAME glog::glog gflags)
+else ()
+  message (STATUS "libxayagame not found: psirtsd is not built (chain/setup.sh installs it)")
+endif ()

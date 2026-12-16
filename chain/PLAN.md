@@ -88,7 +88,7 @@ no map of the game's. A greeting holds its map's hash, so the map is found among
 - [x] 3. The rules: host, join, result, the time limits, and points paid. Unit tests for each path.
 - [x] 4. The dispute: show, claim, the ruling through `libpsi_rts.a`. Unit tests with files of real matches,
   written by a small Rust tool: an honest match, each kind of cheat, a player who does not show.
-- [ ] 5. The daemon on `libxayagame`, and state as JSON for a client to read.
+- [x] 5. The daemon on `libxayagame`, and state as JSON for a client to read.
 - [ ] 6. A devnet test in Python: two names host and join, a result is agreed; then a cheat is disputed and
   loses its stake, on a local chain.
 - [ ] 7. The game's side: the player's program writes its moves as files (greeting, result, what it shows, a
