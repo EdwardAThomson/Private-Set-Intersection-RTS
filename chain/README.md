@@ -5,7 +5,7 @@ from a chain and keeps the table of matches and points. [PLAN.md](PLAN.md) says 
 steps; [docs/xaya.md](../docs/xaya.md) says why. It is not finished, and nothing here has run on a chain.
 
 What is here so far is the rules: it reads moves, keeps the tables, pays a match both players agree on, and
-rules a dispute with the game's own Rust code. `psirtsd` is the daemon that puts those rules on the framework; it builds, and has not yet followed a chain (step 6). It needs no chain and none of the framework, but it does need Rust: the build makes `libpsi_rts.a` with Cargo.
+rules a dispute with the game's own Rust code. `psirtsd` is the daemon that puts those rules on the framework; `devnet/test.py` runs it on a local chain. It needs no chain and none of the framework, but it does need Rust: the build makes `libpsi_rts.a` with Cargo.
 
 ```bash
 sudo apt-get install -y cmake pkg-config libjsoncpp-dev libsqlite3-dev libgtest-dev
@@ -35,3 +35,16 @@ chain/build/psirtsd --xaya_rpc_url=http://localhost:8000 --game_rpc_port=8600 --
 ```
 
 It then answers `getcurrentstate` on its port with the names and matches (`blocks.hpp` says in what shape).
+
+## On a local chain
+
+`devnet/test.py` starts a local EVM chain (anvil), the Xaya X bridge and `psirtsd`, and plays the moves of
+real matches through them: a match both players agree on, then one with a hacked client that is disputed and
+ruled a fraud, the cheat's stake going to the other player. It takes a few seconds. It needs the framework
+(`setup.sh`) and is run with the bridge's own Python, which has the libraries it uses:
+
+```bash
+SRC/xayax/.venv/bin/python3 chain/devnet/test.py   # setup.sh prints this path when it is done
+```
+
+Nothing here has been on a public chain or a testnet.
