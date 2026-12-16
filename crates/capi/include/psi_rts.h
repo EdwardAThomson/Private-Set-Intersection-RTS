@@ -64,6 +64,12 @@ int psi_rts_dispute(const uint8_t *record, size_t record_length,
 /* 1 if the claim is signed by its player for this match and its place in it, 0 if it is not. */
 int psi_rts_claim_signed(const uint8_t *record, size_t record_length, const uint8_t *claim, size_t claim_length);
 
+/* 1 if `shown` is what the player in seat `player` (0 or 1) shows, signed by that player for this match; 0 if
+ * it is for the other seat or is not signed so. A judge that takes what players show one at a time asks this
+ * of each as it comes, so that psi_rts_dispute is never handed one that is not signed. */
+int psi_rts_shown_signed(const uint8_t *record, size_t record_length, const uint8_t *shown, size_t shown_length,
+                         uint8_t player);
+
 /* Makes the record of a match that has no entries yet, from the two players' greetings: what a judge that was
  * handed the greetings and nothing else gives psi_rts_dispute, psi_rts_claim_signed and psi_rts_match_id.
  * PSI_RTS_NO_MATCH if the greetings are not for seats 0 and 1 in that order, do not agree on the settings, or

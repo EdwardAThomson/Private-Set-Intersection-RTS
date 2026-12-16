@@ -105,7 +105,7 @@ private:
 
 } // anonymous namespace
 
-Rules::Rules (sqlite3* d, const Greetings& g) : db (d), greetings (g) {}
+Rules::Rules (sqlite3* d, const Game& g) : db (d), game (g) {}
 
 int64_t
 Rules::Points (const std::string& name)
@@ -154,7 +154,12 @@ Rules::Move (int64_t height, const std::string& name, const Json::Value& mv)
     return Join (height, name, *join);
   if (const auto* result = std::get_if<ResultMove> (&*parsed))
     return Result (height, name, *result);
-  /* Dispute, show and claim: step 4.  */
+  if (const auto* dispute = std::get_if<DisputeMove> (&*parsed))
+    return Dispute (height, name, *dispute);
+  if (const auto* show = std::get_if<ShowMove> (&*parsed))
+    return Show (height, name, *show);
+  if (const auto* claim = std::get_if<ClaimMove> (&*parsed))
+    return Claim (name, *claim);
   return false;
 }
 
@@ -195,7 +200,7 @@ Rules::Join (int64_t height, const std::string& name, const JoinMove& mv)
     return false;
 
   Bytes matchId;
-  if (!greetings.Agree (get.GetBlob (2), mv.greeting, matchId))
+  if (!game.Agree (get.GetBlob (2), mv.greeting, matchId))
     return false;
   /* The same two greetings again would be a match in which the first one's signatures hold.  */
   Statement used (db, "SELECT COUNT(*) FROM `matches` WHERE `match_id` = ?1");
@@ -256,17 +261,27 @@ Rules::Settle (int64_t id, int64_t height)
   if (get.GetInt (4) != get.GetInt (7) || get.GetInt (5) != get.GetInt (8) || get.GetInt (6) != get.GetInt (9))
     return;
 
-  const std::string names[2] = {get.GetText (0), get.GetText (1)};
-  const int64_t stakes[2] = {get.GetInt (2), get.GetInt (3)};
   const bool lost[2] = {get.GetInt (5) != 0, get.GetInt (6) != 0};
-  const int64_t turns = get.GetInt (4);
+  Pay (id, height, lost, get.GetInt (4), Outcome::AGREED);
+}
 
+/* Ends a match that was played honestly for `turns`, by who had lost: the winner takes both stakes, a draw
+   gives them back, and a game nobody had lost is not one to pay on.  */
+void
+Rules::Pay (int64_t id, int64_t height, const bool lost[2], int64_t turns, Outcome outcome)
+{
   if (!lost[0] && !lost[1])
     {
-      /* Both say it stopped with nobody beaten: not a game to pay on.  */
       Void (id, height);
       return;
     }
+
+  Statement get (db, "SELECT `host`, `guest`, `stake_host`, `stake_guest` FROM `matches` WHERE `id` = ?1");
+  get.Int (id);
+  if (!get.Step ())
+    return;
+  const std::string names[2] = {get.GetText (0), get.GetText (1)};
+  const int64_t stakes[2] = {get.GetInt (2), get.GetInt (3)};
 
   if (lost[0] && lost[1])
     {
@@ -285,7 +300,135 @@ Rules::Settle (int64_t id, int64_t height)
       Statement (db, "UPDATE `matches` SET `loser` = ?2 WHERE `id` = ?1").Int (id).Int (loser).Run ();
     }
   Statement (db, "UPDATE `matches` SET `turns` = ?2 WHERE `id` = ?1").Int (id).Int (turns).Run ();
-  Close (id, height, Outcome::AGREED);
+  Close (id, height, outcome);
+}
+
+/* Ends a match against the player in `seat`, who cheated or did not show: the other takes both stakes.  */
+void
+Rules::Forfeit (int64_t id, int64_t height, int seat, Outcome outcome)
+{
+  Statement get (db, "SELECT `host`, `guest`, `stake_host`, `stake_guest` FROM `matches` WHERE `id` = ?1");
+  get.Int (id);
+  if (!get.Step ())
+    return;
+  const std::string names[2] = {get.GetText (0), get.GetText (1)};
+  AddPoints (names[1 - seat], get.GetInt (2) + get.GetInt (3));
+  Count (names[1 - seat], "won");
+  Count (names[seat], "lost");
+  Count (names[seat], "frauds");
+  Statement (db, "UPDATE `matches` SET `loser` = ?2 WHERE `id` = ?1").Int (id).Int (seat).Run ();
+  Close (id, height, outcome);
+}
+
+bool
+Rules::Dispute (int64_t height, const std::string& name, const DisputeMove& mv)
+{
+  Statement get (db, "SELECT `state`, `host`, `guest` FROM `matches` WHERE `id` = ?1");
+  get.Int (mv.match);
+  if (!get.Step () || get.GetInt (0) != static_cast<int> (MatchState::PLAYING))
+    return false;
+  if (get.GetText (1) != name && get.GetText (2) != name)
+    return false;
+  /* From here the match is over as a game: what the players said of it no longer counts, and both must show.  */
+  Statement (db, "UPDATE `matches` SET `state` = ?2, `disputed` = ?3 WHERE `id` = ?1")
+      .Int (mv.match).Int (static_cast<int> (MatchState::DISPUTED)).Int (height).Run ();
+  return true;
+}
+
+bool
+Rules::Show (int64_t height, const std::string& name, const ShowMove& mv)
+{
+  Statement get (db, "SELECT `state`, `host`, `guest`, `greeting_host`, `greeting_guest`,"
+                     " `shown_host` IS NOT NULL, `shown_guest` IS NOT NULL FROM `matches` WHERE `id` = ?1");
+  get.Int (mv.match);
+  if (!get.Step () || get.GetInt (0) != static_cast<int> (MatchState::DISPUTED))
+    return false;
+  const int seat = get.GetText (1) == name ? 0 : get.GetText (2) == name ? 1 : -1;
+  if (seat < 0)
+    return false;
+  /* A player shows once: what it has shown is what it is held to.  */
+  if (get.GetInt (5 + seat) != 0)
+    return false;
+  if (!game.ShownSigned (get.GetBlob (3), get.GetBlob (4), seat, mv.shown))
+    return false;
+
+  Statement (db, seat == 0 ? "UPDATE `matches` SET `shown_host` = ?2 WHERE `id` = ?1"
+                           : "UPDATE `matches` SET `shown_guest` = ?2 WHERE `id` = ?1")
+      .Int (mv.match).Blob (mv.shown).Run ();
+  if (get.GetInt (5 + (1 - seat)) != 0)
+    Statement (db, "UPDATE `matches` SET `shown_at` = ?2 WHERE `id` = ?1").Int (mv.match).Int (height).Run ();
+  return true;
+}
+
+bool
+Rules::Claim (const std::string& name, const ClaimMove& mv)
+{
+  Statement get (db, "SELECT `state`, `host`, `guest`, `greeting_host`, `greeting_guest` FROM `matches`"
+                     " WHERE `id` = ?1");
+  get.Int (mv.match);
+  if (!get.Step () || get.GetInt (0) != static_cast<int> (MatchState::DISPUTED))
+    return false;
+  const int seat = get.GetText (1) == name ? 0 : get.GetText (2) == name ? 1 : -1;
+  if (seat < 0)
+    return false;
+
+  Statement count (db, "SELECT COUNT(*) FROM `claims` WHERE `match` = ?1");
+  count.Int (mv.match);
+  count.Step ();
+  const int64_t kept = count.GetInt (0);
+  const int64_t more = static_cast<int64_t> (mv.claims.size () / CLAIM_BYTES);
+  if (kept + more > MAX_CLAIMS_PER_MATCH)
+    return false;
+
+  /* All of a move's claims are kept or none, so that a move does one thing.  */
+  const Bytes host = get.GetBlob (3);
+  const Bytes guest = get.GetBlob (4);
+  std::vector<Bytes> claims;
+  for (size_t at = 0; at < mv.claims.size (); at += CLAIM_BYTES)
+    {
+      claims.emplace_back (mv.claims.begin () + at, mv.claims.begin () + at + CLAIM_BYTES);
+      if (!game.ClaimSigned (host, guest, claims.back ()))
+        return false;
+    }
+  for (int64_t i = 0; i < more; ++i)
+    Statement (db, "INSERT INTO `claims` (`match`, `seq`, `by`, `claim`) VALUES (?1, ?2, ?3, ?4)")
+        .Int (mv.match).Int (kept + i).Int (seat).Blob (claims[i]).Run ();
+  return more > 0;
+}
+
+/* Rules a dispute in which both have shown, when the time for claims is over.  */
+void
+Rules::RuleOn (int64_t id, int64_t height)
+{
+  Bytes claims;
+  {
+    Statement each (db, "SELECT `claim` FROM `claims` WHERE `match` = ?1 ORDER BY `seq`");
+    each.Int (id);
+    while (each.Step ())
+      {
+        const Bytes claim = each.GetBlob (0);
+        claims.insert (claims.end (), claim.begin (), claim.end ());
+      }
+  }
+  Statement get (db, "SELECT `greeting_host`, `greeting_guest`, `shown_host`, `shown_guest` FROM `matches`"
+                     " WHERE `id` = ?1");
+  get.Int (id);
+  if (!get.Step ())
+    return;
+  const Ruling ruling = game.Rule (get.GetBlob (0), get.GetBlob (1), get.GetBlob (2), get.GetBlob (3), claims);
+
+  switch (ruling.kind)
+    {
+    case Ruling::Kind::HONEST:
+      Pay (id, height, ruling.lost, ruling.turns, Outcome::RULED);
+      break;
+    case Ruling::Kind::CHEAT:
+      Forfeit (id, height, ruling.cheat == 0 ? 0 : 1, Outcome::FRAUD);
+      break;
+    case Ruling::Kind::NONE:
+      Void (id, height);
+      break;
+    }
 }
 
 /* Ends a joined match with the stakes returned, and counts it against both.  */
@@ -334,6 +477,40 @@ Rules::EndBlock (int64_t height)
   }
   for (const int64_t id : unanswered)
     Void (id, height);
+
+  /* Disputes in which not both have shown in time.  */
+  std::vector<int64_t> unshown;
+  {
+    Statement late (db, "SELECT `id` FROM `matches` WHERE `state` = ?1 AND `shown_at` IS NULL"
+                        " AND `disputed` + ?2 <= ?3 ORDER BY `id`");
+    late.Int (static_cast<int> (MatchState::DISPUTED)).Int (SHOW_BLOCKS).Int (height);
+    while (late.Step ())
+      unshown.push_back (late.GetInt (0));
+  }
+  for (const int64_t id : unshown)
+    {
+      Statement get (db, "SELECT `shown_host` IS NOT NULL, `shown_guest` IS NOT NULL FROM `matches`"
+                         " WHERE `id` = ?1");
+      get.Int (id);
+      get.Step ();
+      const bool shown[2] = {get.GetInt (0) != 0, get.GetInt (1) != 0};
+      if (!shown[0] && !shown[1])
+        Void (id, height);
+      else
+        Forfeit (id, height, shown[0] ? 1 : 0, Outcome::NOT_SHOWN);
+    }
+
+  /* Disputes whose time for claims is over: the game rules.  */
+  std::vector<int64_t> ripe;
+  {
+    Statement due (db, "SELECT `id` FROM `matches` WHERE `state` = ?1 AND `shown_at` IS NOT NULL"
+                       " AND `shown_at` + ?2 <= ?3 ORDER BY `id`");
+    due.Int (static_cast<int> (MatchState::DISPUTED)).Int (CLAIM_BLOCKS).Int (height);
+    while (due.Step ())
+      ripe.push_back (due.GetInt (0));
+  }
+  for (const int64_t id : ripe)
+    RuleOn (id, height);
 }
 
 } // namespace psirts

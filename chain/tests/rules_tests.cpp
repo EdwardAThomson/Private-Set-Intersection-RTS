@@ -1,146 +1,11 @@
-#include "rules.hpp"
-
-#include <gtest/gtest.h>
-
-#include <string>
+#include "fixture.hpp"
 
 namespace psirts
 {
 namespace
 {
 
-/* Stands in for the game's own reading of greetings.  Here a greeting's first byte is its seat, its second its
-   settings and its third the player's key; the match is named by the two keys.  */
-class FakeGreetings : public Greetings
-{
-public:
-
-  bool
-  Agree (const Bytes& host, const Bytes& guest, Bytes& matchId) const override
-  {
-    if (host[0] != 0 || guest[0] != 1 || host[1] != guest[1])
-      return false;
-    matchId.assign (32, host[2]);
-    matchId[31] = guest[2];
-    return true;
-  }
-
-};
-
-Bytes
-Greeting (uint8_t seat, uint8_t settings, uint8_t key)
-{
-  Bytes bytes (HELLO_BYTES, 0);
-  bytes[0] = seat;
-  bytes[1] = settings;
-  bytes[2] = key;
-  return bytes;
-}
-
-class RulesTests : public testing::Test
-{
-protected:
-
-  sqlite3* db = nullptr;
-  FakeGreetings greetings;
-
-  RulesTests ()
-  {
-    EXPECT_EQ (sqlite3_open (":memory:", &db), SQLITE_OK);
-    EXPECT_TRUE (SetupSchema (db));
-  }
-
-  ~RulesTests ()
-  {
-    sqlite3_close (db);
-  }
-
-  Rules
-  TheRules ()
-  {
-    return Rules (db, greetings);
-  }
-
-  bool
-  Host (int64_t height, const std::string& name, int64_t stake, uint8_t key = 7)
-  {
-    Json::Value mv (Json::objectValue);
-    mv["h"]["g"] = EncodeBase64 (Greeting (0, 1, key));
-    mv["h"]["s"] = static_cast<Json::Int64> (stake);
-    return TheRules ().Move (height, name, mv);
-  }
-
-  bool
-  Join (int64_t height, const std::string& name, int64_t match, int64_t stake, const Bytes& greeting)
-  {
-    Json::Value mv (Json::objectValue);
-    mv["j"]["m"] = static_cast<Json::Int64> (match);
-    mv["j"]["g"] = EncodeBase64 (greeting);
-    mv["j"]["s"] = static_cast<Json::Int64> (stake);
-    return TheRules ().Move (height, name, mv);
-  }
-
-  bool
-  Join (int64_t height, const std::string& name, int64_t match, int64_t stake)
-  {
-    return Join (height, name, match, stake, Greeting (1, 1, 9));
-  }
-
-  bool
-  Say (int64_t height, const std::string& name, int64_t match, int turns, int lost0, int lost1)
-  {
-    Json::Value mv (Json::objectValue);
-    mv["r"]["m"] = static_cast<Json::Int64> (match);
-    mv["r"]["t"] = turns;
-    mv["r"]["l"].append (lost0);
-    mv["r"]["l"].append (lost1);
-    return TheRules ().Move (height, name, mv);
-  }
-
-  int64_t
-  Points (const std::string& name)
-  {
-    return TheRules ().Points (name);
-  }
-
-  /* One number from the database.  */
-  int64_t
-  Number (const std::string& sql)
-  {
-    sqlite3_stmt* stmt;
-    EXPECT_EQ (sqlite3_prepare_v2 (db, sql.c_str (), -1, &stmt, nullptr), SQLITE_OK);
-    EXPECT_EQ (sqlite3_step (stmt), SQLITE_ROW);
-    const int64_t value = sqlite3_column_type (stmt, 0) == SQLITE_NULL ? -1 : sqlite3_column_int64 (stmt, 0);
-    sqlite3_finalize (stmt);
-    return value;
-  }
-
-  int64_t
-  OfMatch (int64_t id, const std::string& column)
-  {
-    return Number ("SELECT `" + column + "` FROM `matches` WHERE `id` = " + std::to_string (id));
-  }
-
-  int64_t
-  OfName (const std::string& name, const std::string& column)
-  {
-    return Number ("SELECT `" + column + "` FROM `names` WHERE `name` = '" + name + "'");
-  }
-
-  /* All the points there are: free ones, and stakes held by matches not yet closed.  */
-  int64_t
-  AllPoints ()
-  {
-    return Number ("SELECT (SELECT COALESCE (SUM (`points`), 0) FROM `names`)"
-                   " + (SELECT COALESCE (SUM (`stake_host` + COALESCE (`stake_guest`, 0)), 0)"
-                   "    FROM `matches` WHERE `state` != 3)");
-  }
-
-};
-
-constexpr int OPEN = static_cast<int> (MatchState::OPEN);
-constexpr int PLAYING = static_cast<int> (MatchState::PLAYING);
-constexpr int CLOSED = static_cast<int> (MatchState::CLOSED);
+using RulesTests = RulesFixture;
 
 TEST_F (RulesTests, HostingHoldsTheStake)
 {
@@ -338,16 +203,6 @@ TEST_F (RulesTests, AMatchNobodyJoinsIsClosed)
   ASSERT_TRUE (Join (30, "carol", 2, 40));
   TheRules ().EndBlock (20 + JOIN_BLOCKS);
   EXPECT_EQ (OfMatch (2, "state"), PLAYING);
-}
-
-TEST_F (RulesTests, DisputeMovesAreNotActedOnYet)
-{
-  ASSERT_TRUE (Host (10, "alice", 30));
-  ASSERT_TRUE (Join (11, "bob", 1, 30));
-  Json::Value mv (Json::objectValue);
-  mv["d"]["m"] = 1;
-  EXPECT_FALSE (TheRules ().Move (12, "alice", mv));
-  EXPECT_EQ (OfMatch (1, "state"), PLAYING);
 }
 
 } // anonymous namespace

@@ -28,14 +28,49 @@ constexpr int64_t JOIN_BLOCKS = 1800;
 constexpr int64_t RESULT_BLOCKS = 900;
 
 /**
- * What the rules ask about greetings.  The answer is the game's own (psi_rts_case in libpsi_rts.a); it is an
- * interface so that the rules can be tested without it.  It must be a function of its bytes and nothing else.
+ * In a dispute each player has this many blocks to show its master key and orders.  One who has not by then
+ * loses its stake to the one who has; if neither has, the match is void.
  */
-class Greetings
+constexpr int64_t SHOW_BLOCKS = 900;
+
+/**
+ * Once both have shown, either has this many blocks to hold up entries of the record: a player can only find
+ * the other's false message after it has seen what the other shows.  Then the game rules.
+ */
+constexpr int64_t CLAIM_BLOCKS = 900;
+
+/** The most claims kept for one match.  One false entry is enough; this is room to spare.  */
+constexpr int64_t MAX_CLAIMS_PER_MATCH = 256;
+
+/** How a dispute is ruled.  */
+struct Ruling
+{
+  enum class Kind
+  {
+    /* Every message judged was honest: `turns` were played, and `lost` says who had lost by then.  */
+    HONEST,
+    /* The player in seat `cheat` sent a false message or showed a key that is not the one it promised.  */
+    CHEAT,
+    /* The game cannot say: the stakes go back.  */
+    NONE,
+  };
+
+  Kind kind = Kind::NONE;
+  uint32_t turns = 0;
+  bool lost[2] = {false, false};
+  int cheat = 0;
+};
+
+/**
+ * What the rules ask the game itself.  The answers are the game's own (libpsi_rts.a, through LibGame); it is
+ * an interface so that the rules can be tested without it.  Each answer must be a function of the bytes handed
+ * in and nothing else, or nodes would disagree.
+ */
+class Game
 {
 public:
 
-  virtual ~Greetings () = default;
+  virtual ~Game () = default;
 
   /**
    * True if the two greetings are a host's and a guest's for one match: seats 0 and 1, one set of settings,
@@ -43,20 +78,31 @@ public:
    */
   virtual bool Agree (const Bytes& host, const Bytes& guest, Bytes& matchId) const = 0;
 
+  /** True if `shown` is what the player in `seat` shows, signed by that player for the greetings' match.  */
+  virtual bool ShownSigned (const Bytes& host, const Bytes& guest, int seat, const Bytes& shown) const = 0;
+
+  /** True if the claim (CLAIM_BYTES) is signed by its player for its place in the greetings' match.  */
+  virtual bool ClaimSigned (const Bytes& host, const Bytes& guest, const Bytes& claim) const = 0;
+
+  /**
+   * Rules a dispute from what both show (each already found signed) and the claims kept, one after another
+   * in the order they came.  This replays the match, so it is the slow call: once for a dispute.
+   */
+  virtual Ruling Rule (const Bytes& host, const Bytes& guest, const Bytes& shownHost, const Bytes& shownGuest,
+                       const Bytes& claims) const = 0;
+
 };
 
 /**
- * The rules of the processor that need no replay: hosting, joining, the result both players say, the time
- * limits and the points (PLAN.md, step 3).  Everything follows from the moves, their order and the block's
- * height, so every node holds the same tables.  A move that is not allowed changes nothing.
- *
- * The moves of a dispute (dispute, show, claim) are read but not yet acted on: step 4.
+ * The rules of the processor: hosting, joining, the result both players say, disputes, the time limits and
+ * the points (PLAN.md).  Everything follows from the moves, their order and the block's height, so every node
+ * holds the same tables.  A move that is not allowed changes nothing.
  */
 class Rules
 {
 public:
 
-  Rules (sqlite3* db, const Greetings& greetings);
+  Rules (sqlite3* db, const Game& game);
 
   /** Takes one move by a name in the block at `height`.  True if it changed anything.  */
   bool Move (int64_t height, const std::string& name, const Json::Value& mv);
@@ -70,17 +116,23 @@ public:
 private:
 
   sqlite3* db;
-  const Greetings& greetings;
+  const Game& game;
 
   bool Host (int64_t height, const std::string& name, const HostMove& mv);
   bool Join (int64_t height, const std::string& name, const JoinMove& mv);
   bool Result (int64_t height, const std::string& name, const ResultMove& mv);
+  bool Dispute (int64_t height, const std::string& name, const DisputeMove& mv);
+  bool Show (int64_t height, const std::string& name, const ShowMove& mv);
+  bool Claim (const std::string& name, const ClaimMove& mv);
 
   void AddPoints (const std::string& name, int64_t points);
   void Count (const std::string& name, const char* column);
   void Close (int64_t id, int64_t height, Outcome outcome);
   void Settle (int64_t id, int64_t height);
+  void Pay (int64_t id, int64_t height, const bool lost[2], int64_t turns, Outcome outcome);
+  void Forfeit (int64_t id, int64_t height, int seat, Outcome outcome);
   void Void (int64_t id, int64_t height);
+  void RuleOn (int64_t id, int64_t height);
 
 };
 
