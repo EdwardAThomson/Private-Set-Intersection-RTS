@@ -132,6 +132,7 @@ watching, and the browser page.
 | `crates/split` | One machine's half of a match, its messages, signing, the record and the audit |
 | `crates/net` | The same messages between two machines |
 | `crates/judge` | A judge that is sent matches, audits them and keeps a table |
+| `crates/capi` | The audit and the dispute check as a C library, for a judge in another language |
 | `crates/play` | The window: one side drawn, mouse and keys, replays |
 | `crates/web`, `web/showcase` | The browser page |
 | `tools` | Test vectors from the C++ library, the WebAssembly benchmark, the figures, the page's build |
