@@ -23,6 +23,7 @@ cargo run --release -p judge -- report 127.0.0.1:7800 /tmp/match   # hands it a 
 cargo build --release -p capi                # libpsi_rts.a, the audit for a C or C++ judge (crates/capi/include/psi_rts.h)
 cmake -S chain -B chain/build && cmake --build chain/build -j && chain/build/psirts_tests   # the chain processor's C++ tests (chain/README.md)
 PYTHON chain/devnet/test.py                  # the processor on a local chain (needs chain/setup.sh; PYTHON is the bridge's, see chain/README.md)
+PYTHON chain/devnet/play.py                  # whole games on it, every move written by chain-moves (crates/chain); two minutes
 cargo run --release -p play -- --replay /tmp/match   # a saved match again, fog lifted (--watchers / --watch: live)
 cargo build --release --target wasm32-unknown-unknown -p psi --example wasm_bench && node tools/bench/wasm.mjs
 tools/web/build.sh && node web/showcase/check.mjs   # the browser page (web/showcase), played in a real browser
@@ -62,6 +63,11 @@ python3 tools/figures/figures.py             # draws docs/figures again (--check
   is a `psi_rts_verdict`, and what cannot be ruled on is a negative number with a reason. The header
   (`include/psi_rts.h`) is written by hand: change it with the functions, and `tests/link.cpp` with both. No
   panic may cross into the caller.
+- **The chain's processor adds no rule of the game.** `chain/` (C++, outside Cargo) keeps stakes and time limits
+  and asks the game everything else through `chain/rules.hpp`'s `Game`, which `LibGame` answers from
+  `libpsi_rts.a`. Whatever it decides must follow from the moves, their order and the block's height, or nodes
+  disagree. `crates/chain` writes a player's moves and decides nothing: the processor checks all of it again.
+  A change to a move's shape is a change in `chain/moves.hpp`, `crates/chain` and both devnet tests together.
 - **A judge is handed signatures, not trust.** `judge::Judge` takes a `split::audit::Report` from anyone, so
   whatever counts against a player must be signed by that player: each message for its match, turn and kind
   (`sign::Entry`), and what it shows afterwards (`audit::Shown`). The judge refuses a report that is not sound

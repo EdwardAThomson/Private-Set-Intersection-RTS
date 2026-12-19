@@ -198,11 +198,16 @@ TEST_F (BlocksTests, ADisputeInTheState)
   EXPECT_TRUE (state["matches"][0]["shown"][0].asBool ());
   EXPECT_FALSE (state["matches"][0]["shown"][1].asBool ());
   EXPECT_EQ (state["matches"][0]["claims"].asInt64 (), 0);
+  /* What alice showed can be read while the dispute is open, and no longer once it is closed.  */
+  EXPECT_EQ (state["matches"][0]["showing"][0].asString (), EncodeBase64 (Bytes ({0, 7, 50, 0, 1})));
+  EXPECT_TRUE (state["matches"][0]["showing"][1].isNull ());
 
   /* Bob never shows: the block at the limit ends it.  */
   Block (100 + SHOW_BLOCKS);
   state = StateJson (db);
   EXPECT_EQ (state["matches"][0]["outcome"].asString (), "notshown");
+  EXPECT_TRUE (state["matches"][0]["shown"][0].asBool ());
+  EXPECT_TRUE (state["matches"][0]["showing"][0].isNull ());
   EXPECT_EQ (state["matches"][0]["loser"].asInt64 (), 1);
 }
 

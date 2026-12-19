@@ -1,7 +1,9 @@
 # psi-rts on Xaya: a chain as the judge
 
-This is a design note. Its dispute check (`split::audit::dispute`) and the C library a chain's program would
-call (`crates/capi`) are built; nothing that touches a chain is. It says how a match of this game could be
+This is the design note. What it sets out has since been built and runs on a local chain, never yet a public
+one: the dispute check (`split::audit::dispute`), the C library (`crates/capi`), the processor (`chain/`, whose
+`PLAN.md` says what is left) and the tool that writes a player's moves (`crates/chain`). The note is kept as it
+was written, so "would" below often means "does". It says how a match of this game could be
 staked, settled and disputed on a blockchain through the [Xaya](https://xaya.io) framework, and what would have
 to be written. [enforcement.md](enforcement.md) sets out why one would want a judge that nobody runs; this note
 is about one way to get it.

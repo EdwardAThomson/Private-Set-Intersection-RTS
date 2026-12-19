@@ -3,3 +3,4 @@ target/
 .DS_Store
 web/showcase/showcase.wasm
 chain/build/
+__pycache__/

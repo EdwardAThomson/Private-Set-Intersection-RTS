@@ -14,91 +14,18 @@ The bytes are those of real matches (chain/tests/data). Needs the framework (cha
   /path/to/xayax/.venv/bin/python chain/devnet/test.py
 """
 
-from xayax.eth import Environment
+from stack import CHAIN, CLAIM_BLOCKS, STARTING_POINTS, log, run
 
 import base64
-import json
-import jsonrpclib
-import logging
-import os
 import os.path
-import random
-import shutil
-import subprocess
-import sys
-import time
 
-# Foundry (anvil) may be in the home folder and not on the path.
-foundry = os.path.join (os.path.expanduser ("~"), ".foundry", "bin")
-if foundry not in os.environ.get ("PATH", ""):
-  os.environ["PATH"] = foundry + ":" + os.environ.get ("PATH", "")
-
-CHAIN = os.path.dirname (os.path.dirname (os.path.abspath (__file__)))
-DAEMON = os.path.join (CHAIN, "build", "psirtsd")
 DATA = os.path.join (CHAIN, "tests", "data")
-BRIDGE = shutil.which ("xayax-eth") or "/usr/local/bin/xayax-eth"
-
-GAME_ID = "psirts"
-# The rules' constants (chain/rules.hpp).
-STARTING_POINTS = 100
-SHOW_BLOCKS = 900
-CLAIM_BLOCKS = 900
-
-log = logging.getLogger ("devnet")
 
 
 def data (name):
   """A file of a real match, as base64 for a move."""
   with open (os.path.join (DATA, name), "rb") as f:
     return base64.b64encode (f.read ()).decode ("ascii")
-
-
-def ports (start):
-  while True:
-    yield start
-    start += 1
-
-
-class Game:
-  """The chain and the processor together: send moves, mine, read the state."""
-
-  def __init__ (self, env, rpc):
-    self.env = env
-    self.rpc = rpc
-
-  def state (self):
-    return self.rpc.getcurrentstate ()
-
-  def move (self, name, mv):
-    self.env.move ("p", name, json.dumps ({"g": {GAME_ID: mv}}))
-
-  def mine (self, blocks=1):
-    """Mines blocks and waits until the processor has taken them."""
-    before = self.state ()["height"]
-    self.env.generate (blocks)
-    deadline = time.time () + 60 + blocks
-    while time.time () < deadline:
-      now = self.state ()
-      if now["height"] >= before + blocks and now["state"] == "up-to-date":
-        return
-      time.sleep (0.1)
-    raise RuntimeError ("the processor did not reach block %d" % (before + blocks))
-
-  def match (self, number):
-    for m in self.state ()["gamestate"]["matches"]:
-      if m["id"] == number:
-        return m
-    raise AssertionError ("there is no match %d" % number)
-
-  def name (self, name):
-    for n in self.state ()["gamestate"]["names"]:
-      if n["name"] == name:
-        return n
-    return None
-
-  def points (self, name):
-    row = self.name (name)
-    return STARTING_POINTS if row is None else row["points"]
 
 
 def agreed (game):
@@ -116,7 +43,7 @@ def agreed (game):
   game.move ("dave", {"j": {"m": 1, "g": data ("hello0"), "s": 20}})
   game.move ("dave", {"j": {"m": 1, "g": data ("other-hello1"), "s": 19}})
   game.move ("dave", {"j": {"m": 1}})
-  game.move ("dave", "hello")
+  game.move ("dave", ["hello"])
   game.mine ()
   assert game.match (1)["state"] == "open"
   assert game.points ("dave") == STARTING_POINTS
@@ -199,62 +126,5 @@ def again (game):
   log.info ("PASS: match 2's greetings did not make a second match")
 
 
-def main ():
-  logging.basicConfig (level=logging.INFO, format="%(asctime)s [%(name)s] %(message)s", stream=sys.stderr)
-  if not os.path.exists (DAEMON):
-    sys.exit ("psirtsd is not built: cmake -S chain -B chain/build && cmake --build chain/build -j")
-
-  base = "/tmp/psirts_devnet_%08x" % random.getrandbits (32)
-  os.makedirs (base)
-  numbers = ports (random.randint (10000, 30000))
-  port = next (numbers)
-  folder = os.path.join (base, "gsp")
-  os.makedirs (folder)
-
-  env = Environment (base, numbers, BRIDGE)
-  with env.run () as e:
-    e.generate (10)
-    args = [
-      DAEMON,
-      "--xaya_rpc_url=%s" % e.getXRpcUrl (),
-      "--xaya_rpc_protocol=2",
-      "--xaya_rpc_wait",
-      "--game_rpc_port=%d" % port,
-      "--datadir=%s" % folder,
-    ]
-    log.info ("starting %s" % " ".join (args))
-    daemon = subprocess.Popen (args, env=dict (os.environ, GLOG_log_dir=folder))
-    try:
-      rpc = jsonrpclib.ServerProxy ("http://localhost:%d" % port)
-      deadline = time.time () + 60
-      while True:
-        try:
-          if rpc.getcurrentstate ()["state"] == "up-to-date":
-            break
-        except Exception:
-          if daemon.poll () is not None:
-            sys.exit ("psirtsd stopped with %d; its log is in %s" % (daemon.returncode, folder))
-        if time.time () > deadline:
-          sys.exit ("psirtsd did not come up; its log is in %s" % folder)
-        time.sleep (0.5)
-      log.info ("psirtsd is following the chain")
-
-      for name in ["alice", "bob", "carol", "dave"]:
-        e.register ("p", name)
-      game = Game (e, rpc)
-      game.mine ()
-      assert game.state ()["gamestate"] == {"names": [], "matches": []}
-
-      agreed (game)
-      disputed (game)
-      again (game)
-      assert daemon.poll () is None, "psirtsd stopped"
-      log.info ("ALL PASSED")
-    finally:
-      daemon.terminate ()
-      daemon.wait ()
-  shutil.rmtree (base, ignore_errors=True)
-
-
 if __name__ == "__main__":
-  main ()
+  run (["alice", "bob", "carol", "dave"], [agreed, disputed, again])
