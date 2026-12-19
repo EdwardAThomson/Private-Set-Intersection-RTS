@@ -150,7 +150,7 @@ StateJson (sqlite3* db)
   stmt = nullptr;
   if (sqlite3_prepare_v2 (db, "SELECT `id`, `state`, `outcome`, `host`, `guest`, `stake_host`, `greeting_host`,"
                               " `greeting_guest`, `match_id`, `hosted`, `joined`, `disputed`, `closed`,"
-                              " `said_host`, `said_guest`, `shown_host` IS NOT NULL, `shown_guest` IS NOT NULL,"
+                              " `said_host`, `said_guest`, `shown_host`, `shown_guest`,"
                               " (SELECT COUNT(*) FROM `claims` WHERE `match` = `matches`.`id`), `loser`, `turns`"
                               " FROM `matches` ORDER BY `id`", -1, &stmt, nullptr) == SQLITE_OK)
     while (sqlite3_step (stmt) == SQLITE_ROW)
@@ -171,8 +171,12 @@ StateJson (sqlite3* db)
         match["closed"] = Number (stmt, 12);
         match["said"].append (sqlite3_column_int64 (stmt, 13) != 0);
         match["said"].append (sqlite3_column_int64 (stmt, 14) != 0);
-        match["shown"].append (sqlite3_column_int64 (stmt, 15) != 0);
-        match["shown"].append (sqlite3_column_int64 (stmt, 16) != 0);
+        match["shown"].append (sqlite3_column_type (stmt, 15) != SQLITE_NULL);
+        match["shown"].append (sqlite3_column_type (stmt, 16) != SQLITE_NULL);
+        /* What each showed, while the dispute is open: the other's machine replays it to find a false entry.  */
+        const bool disputed = sqlite3_column_int64 (stmt, 1) == static_cast<int> (MatchState::DISPUTED);
+        match["showing"].append (disputed ? Base64OrNull (stmt, 15) : Json::Value ());
+        match["showing"].append (disputed ? Base64OrNull (stmt, 16) : Json::Value ());
         match["claims"] = Number (stmt, 17);
         match["loser"] = Number (stmt, 18);
         match["turns"] = Number (stmt, 19);

@@ -25,12 +25,13 @@ void ProcessBlock (sqlite3* db, const Game& game, const Json::Value& blockData);
  *   {"names": [{"name", "points", "won", "lost", "drawn", "unfinished", "frauds"}, ...],
  *    "matches": [{"id", "state", "outcome", "host", "guest", "stake", "greetings": [HOST, GUEST],
  *                 "matchid", "hosted", "joined", "disputed", "closed", "said": [bool, bool],
- *                 "shown": [bool, bool], "claims", "loser", "turns"}, ...]}
+ *                 "shown": [bool, bool], "showing": [HOST, GUEST], "claims", "loser", "turns"}, ...]}
  *
  * Names are in the order of their names and matches of their numbers.  States and outcomes are words
  * ("open", "playing", "disputed", "closed"; "agreed", "ruled", "fraud", "notshown", "void", "unjoined").
- * Greetings are base64, as in a move, so that a player who would join can read the host's.  What is not yet
- * known is null.
+ * Greetings are base64, as in a move, so that a player who would join can read the host's.  "showing" is what
+ * each player showed, as base64, while a dispute is open and null otherwise: the other player's machine
+ * replays it to find a false entry.  What is not yet known is null.
  */
 Json::Value StateJson (sqlite3* db);
 

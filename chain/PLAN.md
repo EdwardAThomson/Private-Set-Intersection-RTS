@@ -2,7 +2,7 @@
 
 What `docs/xaya.md` calls step 3: a program that follows a chain through the Xaya framework and holds matches,
 stakes and disputes for this game. This is the plan for it, written after reading the framework's code and
-building it. Nothing in this folder but `setup.sh` is built yet. Steps are ticked off here as they land.
+building it. Its seven steps are done and ticked below; "What is left" at the end says what they do not cover.
 
 ## What was found out first
 
@@ -91,7 +91,7 @@ no map of the game's. A greeting holds its map's hash, so the map is found among
 - [x] 5. The daemon on `libxayagame`, and state as JSON for a client to read.
 - [x] 6. A devnet test in Python: two names host and join, a result is agreed; then a cheat is disputed and
   loses its stake, on a local chain.
-- [ ] 7. The game's side: the player's program writes its moves as files (greeting, result, what it shows, a
+- [x] 7. The game's side: the player's program writes its moves as files (greeting, result, what it shows, a
   claim for the first false entry it finds), and a script sends them. Sending from the window itself, with a
   wallet, is later work.
 
@@ -110,3 +110,18 @@ step.
    cost is known: a dispute replays the match once inside the processing of a block, about 20 s for a
    four-minute game on four cores, and longer for a longer game.
 3. **Stakes are points.** The game id is `psirts`, and a name starts with 100 points.
+
+## What is left
+
+The seven steps are done, on a local chain. What they leave:
+
+- **A public chain.** Nothing here has been on a testnet. A chain reorganisation has not been tried.
+- **The window does not send moves.** `chain-moves` writes them from a saved match and a script sends them. A
+  player in the window would need a wallet, and to post its greeting before it plays: today the greetings are
+  read from the record afterwards. The bytes are the same; the order of doing things is not yet the real one.
+- **Coming back after a lost connection.** The processor gives the grace; the game cannot yet take a match up
+  again (decision 1 above).
+- **Long games.** What a player shows is 5.6 kB after a four-minute game and grows with the orders given. The
+  processor replays a disputed game inside one block: about 20 s for that game here.
+- **A match nobody ever reports** stays open with its stakes held.
+- The limits in blocks are guesses, and the state is served whole with no paging.

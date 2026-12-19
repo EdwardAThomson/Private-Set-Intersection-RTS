@@ -133,6 +133,8 @@ watching, and the browser page.
 | `crates/net` | The same messages between two machines |
 | `crates/judge` | A judge that is sent matches, audits them and keeps a table |
 | `crates/capi` | The audit and the dispute check as a C library, for a judge in another language |
+| `crates/chain` | A player's saved match as the moves a chain's processor takes (`chain-moves`) |
+| `chain/` | That processor, in C++ on the Xaya framework: stakes in points, disputes ruled by the audit. Runs on a local chain |
 | `crates/play` | The window: one side drawn, mouse and keys, replays |
 | `crates/web`, `web/showcase` | The browser page |
 | `tools` | Test vectors from the C++ library, the WebAssembly benchmark, the figures, the page's build |
@@ -143,7 +145,7 @@ watching, and the browser page.
 | [docs/plan.md](docs/plan.md) | The design in full, and the steps it was built in |
 | [docs/limits.md](docs/limits.md) | What it protects and what it does not |
 | [docs/enforcement.md](docs/enforcement.md) | Who can judge a cheat, a blockchain as judge, and what prevention would take |
-| [docs/xaya.md](docs/xaya.md) | A design note, not built: stakes and disputes on a chain through the Xaya framework |
+| [docs/xaya.md](docs/xaya.md) | Stakes and disputes on a chain through the Xaya framework: the design, built in `chain/` and run on a local chain |
 | [docs/speed.md](docs/speed.md) | What a sight test costs in time and bytes |
 | [docs/playing.md](docs/playing.md) | Playing, two machines, replays, watching, the browser page |
 | [docs/figures](docs/figures/README.md) | Drawings and charts, light and dark, for writing and talking about this |
