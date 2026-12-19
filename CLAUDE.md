@@ -22,6 +22,7 @@ cargo run --release -p judge -- serve 7800 --keep /tmp/results.txt   # a judge; 
 cargo run --release -p judge -- report 127.0.0.1:7800 /tmp/match   # hands it a saved match; `table` prints its table
 cargo build --release -p capi                # libpsi_rts.a, the audit for a C or C++ judge (crates/capi/include/psi_rts.h)
 cmake -S chain -B chain/build && cmake --build chain/build -j && chain/build/psirts_tests   # the chain processor's C++ tests (chain/README.md)
+PYTHON chain/devnet/test.py                  # the processor on a local chain (needs chain/setup.sh; PYTHON is the bridge's, see chain/README.md)
 cargo run --release -p play -- --replay /tmp/match   # a saved match again, fog lifted (--watchers / --watch: live)
 cargo build --release --target wasm32-unknown-unknown -p psi --example wasm_bench && node tools/bench/wasm.mjs
 tools/web/build.sh && node web/showcase/check.mjs   # the browser page (web/showcase), played in a real browser
