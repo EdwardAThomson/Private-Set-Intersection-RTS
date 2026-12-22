@@ -8,8 +8,8 @@
 //! ```
 //!
 //! `--host` waits on a port for the other player and plays the map and settings given here; `--join` plays
-//! whatever the host at that address offers. Either machine stops the match and claims it if the other says
-//! nothing for `--limit` seconds (the host's choice, 10 unless set). When the match is played out each machine
+//! whatever the host at that address offers. Either machine stops the match and claims it if a turn's exchange
+//! exceeds `--limit` seconds (the host's choice, 10 unless set). When the match is played out each machine
 //! shows the other its key and audits the match.
 //!
 //! With `--judge` the machine also reports the match to a judge (`cargo run -p judge -- serve PORT`) when it is

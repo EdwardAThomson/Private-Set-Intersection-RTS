@@ -31,7 +31,8 @@ and plays what the host offers. The connection is a plain one from the joiner to
 must be reachable: the same network, or a forwarded port. Nothing in it is secret but what the protocol hides,
 and every message is signed.
 
-If the other machine says nothing for ten seconds (`--limit SECONDS` on the host), this one stops the match and
+Each turn has ten seconds (`--limit SECONDS` on the host) for all its sends and replies together, including
+local work between them. If the exchange runs out of time, this machine stops the match and
 claims it. When a match is played out, each machine shows the other its key and orders and audits the whole
 match, which takes some seconds; the result is under the outcome. `--save DIRECTORY` keeps the record for the
 `audit` command, and `--judge` reports the match to [a judge](#a-judge).

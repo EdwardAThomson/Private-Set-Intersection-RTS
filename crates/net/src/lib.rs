@@ -23,7 +23,7 @@ use split::Keys;
 /// Why a match stopped before its end.
 #[derive(Debug)]
 pub enum Stop {
-    /// The other machine sent nothing within the time limit.
+    /// The exchange did not finish within the time limit.
     Silent,
     /// The connection closed or failed.
     Gone(String),
@@ -38,7 +38,7 @@ pub enum Stop {
 impl std::fmt::Display for Stop {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Stop::Silent => write!(f, "the other player did not answer in time"),
+            Stop::Silent => write!(f, "the exchange did not finish in time"),
             Stop::Gone(why) => write!(f, "the connection was lost: {why}"),
             Stop::Wrong(why) => write!(f, "the other machine broke the connection's rules: {why}"),
             Stop::Match(error) => write!(f, "{error}"),

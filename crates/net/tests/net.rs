@@ -243,3 +243,46 @@ fn a_key_file_keeps_a_player_s_name_and_nothing_else_from_match_to_match() {
     assert!(net::lasting_keys(&path).is_err(), "not a key file");
     let _ = std::fs::remove_file(&path);
 }
+
+#[test]
+fn a_player_that_does_not_read_cannot_hold_up_a_write_forever() {
+    let (hosting, joining) = pair();
+    hosting.set_write_timeout(Some(Duration::from_millis(150))).unwrap();
+    let mut line = net::Line::new(hosting).unwrap();
+    // Release a blocked writer even if the timeout regresses.
+    let (done, wait) = std::sync::mpsc::channel();
+    let other = std::thread::spawn(move || {
+        let _ = wait.recv_timeout(Duration::from_secs(4));
+        drop(joining);
+    });
+    let frame = vec![0; frame::LIMIT];
+    let result = (0..64).try_for_each(|_| line.send(Kind::View, &frame));
+    let _ = done.send(());
+    other.join().unwrap();
+    assert!(matches!(result, Err(Stop::Silent)), "{result:?}");
+}
+
+#[test]
+fn an_ask_and_answer_share_the_turn_limit() {
+    let (hosting, mut joining) = pair();
+    let other = std::thread::spawn(move || {
+        let mut seat = stranger(&mut joining);
+        let ask = seat.start_turn(None).unwrap().unwrap();
+        let (_, theirs) = frame::read(&mut joining).unwrap();
+        // Each delay fits on its own. Together they exceed the turn's deadline.
+        let pause = Duration::from_millis(600);
+        std::thread::sleep(pause);
+        frame::write(&mut joining, Kind::Ask, &ask).unwrap();
+        let answer = seat.answer(&theirs).unwrap();
+        let (_, theirs) = frame::read(&mut joining).unwrap();
+        seat.see(&theirs).unwrap();
+        std::thread::sleep(pause);
+        let _ = frame::write(&mut joining, Kind::Answer, &answer);
+        let _ = frame::write(&mut joining, Kind::Turn, &seat.end_turn(&rest()).unwrap());
+    });
+    let mut host = Match::host(hosting, setup(1_000), random_keys()).unwrap();
+    let result = host.turn(&rest());
+    drop(host);
+    other.join().unwrap();
+    assert!(matches!(result, Err(Stop::Silent)), "{result:?}");
+}
