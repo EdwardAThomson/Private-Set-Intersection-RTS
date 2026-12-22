@@ -5,7 +5,7 @@
 //! are served at once. An audit plays the whole match again, so a report can take as long to answer as the
 //! match took to work out; the judge audits one match at a time.
 
-use std::io::{self, Write};
+use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::net::{TcpListener, TcpStream, ToSocketAddrs};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -50,6 +50,8 @@ fn answer(mut stream: TcpStream, judge: &Mutex<Judge>, keep: Option<&PathBuf>) -
         Kind::Report => match Report::decode(&bytes) {
             Ok(report) => {
                 let mut judge = judge.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+                // Retry a failed append before accepting more work, so pending rulings stay bounded.
+                write_news(&mut judge, keep)?;
                 let taken = judge.take(report, now());
                 write_news(&mut judge, keep)?;
                 match taken {
@@ -61,6 +63,7 @@ fn answer(mut stream: TcpStream, judge: &Mutex<Judge>, keep: Option<&PathBuf>) -
         },
         Kind::Table => {
             let mut judge = judge.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            write_news(&mut judge, keep)?;
             judge.tick(now());
             write_news(&mut judge, keep)?;
             judge.standings()
@@ -71,12 +74,33 @@ fn answer(mut stream: TcpStream, judge: &Mutex<Judge>, keep: Option<&PathBuf>) -
 }
 
 fn write_news(judge: &mut Judge, keep: Option<&PathBuf>) -> io::Result<()> {
-    let news = judge.news();
-    let (Some(path), false) = (keep, news.is_empty()) else { return Ok(()) };
-    let mut file = std::fs::OpenOptions::new().append(true).create(true).open(path)?;
-    for line in news {
-        writeln!(file, "{line}")?;
+    if judge.news.is_empty() {
+        return Ok(());
     }
+    if let Some(path) = keep {
+        let mut file = std::fs::OpenOptions::new().read(true).append(true).create(true).open(path)?;
+        let start = file.metadata()?.len();
+        let mut batch = String::new();
+        // Keep the first ruling separate even if a previous run stopped partway through a line.
+        if start > 0 {
+            file.seek(SeekFrom::End(-1))?;
+            let mut last = [0];
+            file.read_exact(&mut last)?;
+            if last[0] != b'\n' {
+                batch.push('\n');
+            }
+        }
+        for line in &judge.news {
+            batch.push_str(line);
+            batch.push('\n');
+        }
+        // The judge is the log's only writer. Undo a partial batch and keep it queued for retry.
+        if let Err(error) = file.write_all(batch.as_bytes()).and_then(|_| file.sync_data()) {
+            file.set_len(start)?;
+            return Err(error);
+        }
+    }
+    judge.news.clear();
     Ok(())
 }
 

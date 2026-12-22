@@ -207,6 +207,39 @@ fn a_ruling_comes_back_from_its_line() {
 }
 
 #[test]
+fn retrying_a_settled_match_after_a_log_failure_keeps_the_result_once() {
+    let duel = played(60, None);
+    let report = duel.report();
+    let expected = Ruling::Won { winner: 0, turns: duel.turn_number() };
+    let directory = std::env::temp_dir().join(format!("psi-rts-judge-retry-{}", std::process::id()));
+    let keep = directory.join("results.txt");
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap().to_string();
+    let serving = Arc::new(Mutex::new(judge()));
+    let file = keep.clone();
+    std::thread::spawn(move || judge::serve(listener, serving, Some(file)));
+    let submit = || judge::report(&address, &report, Duration::from_secs(120));
+
+    // The first append fails because the directory is missing. The ruling is already settled in memory.
+    assert!(submit().is_err());
+    assert!(judge::table(&address).is_err());
+    std::fs::create_dir(&directory).unwrap();
+    // An interrupted earlier append must not swallow the next ruling.
+    std::fs::write(&keep, "partial line").unwrap();
+    assert_eq!(submit().unwrap(), Ok(expected));
+    assert_eq!(submit().unwrap(), Ok(expected));
+
+    let kept = std::fs::read_to_string(&keep).unwrap();
+    let mut restored = Judge::new(60);
+    assert_eq!(restored.restore(&kept), 1);
+    assert_eq!(restored.ruling(&report.transcript.id()), Some(expected));
+    assert_eq!(restored.table()[&names()[0]].won, 1);
+    assert_eq!(kept.lines().count(), 2);
+    std::fs::remove_file(keep).unwrap();
+    std::fs::remove_dir(directory).unwrap();
+}
+
+#[test]
 fn a_judge_on_a_port_audits_a_match_from_the_usual_start_and_keeps_its_file() {
     // A real match on a real map, from the start, as two machines would play it.
     let mut duel = Duel::new(mapgen::named("crossing").unwrap(), keys(), Settings::BLOCKS);
