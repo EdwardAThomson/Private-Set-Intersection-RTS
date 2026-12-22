@@ -8,6 +8,7 @@ in `docs/` (`playing.md` for how to run and play things, `limits.md` for every l
 ```bash
 cargo test                                   # every check, about half a minute
 cargo test -p split -- --ignored             # a whole game as two halves against the full game, half a minute
+cargo test -p play --no-default-features     # UI tests without the window or network
 cargo clippy --all-targets -- -D warnings
 cargo fmt
 cargo run --release -p psi --bin psi-bench   # how long an exchange takes, by set size
