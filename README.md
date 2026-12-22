@@ -5,8 +5,9 @@ Intersection (PSI) to work out what each player can see, with no server in the m
 
 The desktop game defaults to **2×2 blocks** for speed. At the edge of sight, a machine can learn about units
 up to one tile beyond what the player sees. Choose **exact tiles** to limit each honest sight test to the
-visible tiles. A client that lies about its sight can learn more during play. The post-match audit checks
-those requests once both players reveal their keys and orders. See [the limits](docs/limits.md).
+visible tiles. A client that lies about its sight can learn more during play. The [post-match audit](#a-player-who-lies)
+checks these requests once both players reveal their keys and orders. See [the scripted cheats](docs/playing.md#without-a-window)
+and [the limits](docs/limits.md).
 
 ![A match from one player's seat](docs/screenshots/game.jpg)
 
