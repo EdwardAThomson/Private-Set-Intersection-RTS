@@ -122,9 +122,9 @@ each be the judge that reads its verdict.
       buffer of pixels, so tests and pictures need no window. Not yet played by a person when this was ticked.
 - [x] 7. Two machines over the network (`crates/net`; `psi-rts --host PORT` and `--join ADDRESS:PORT`). The
       same signed messages, one to a frame, over a plain connection; both machines keep the same record. Keys
-      come from the machine's source of randomness. Each wait for the other machine has a limit (10 seconds
-      unless the host says otherwise): past it the waiting machine stops the match and claims it, which is the
-      one thing here no record can prove. When a match is played out each machine shows the other its key and
+      come from the machine's source of randomness. Each turn has a shared deadline (10 seconds by
+      default). A timeout stops play without a win. A disconnect allows a local claim that the record
+      cannot prove. When a match is played out each machine shows the other its key and
       orders and runs the audit there and then. Tried between two programs on one machine, not yet between two
       computers. Still to settle: a player who will not show its key (now: the match is marked not audited),
       and a side that outgrows its room (now: the match stops).
