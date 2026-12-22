@@ -104,8 +104,9 @@ tools/web/build.sh
 python3 -m http.server 8000 -d web/showcase    # then http://localhost:8000/
 
 # A match with a hacked client, and the audit that names it
-cargo run --release -p split --bin split-play -- crossing blocks --cheat peek --at 300 --save /tmp/match
-cargo run --release -p split --bin audit -- /tmp/match
+match_dir=$(mktemp -d)  # a fresh directory for this match
+cargo run --release -p split --bin split-play -- crossing blocks --cheat peek --at 300 --save "$match_dir"
+cargo run --release -p split --bin audit -- "$match_dir"
 ```
 
 [docs/playing.md](docs/playing.md) has the controls, playing another person, a judge for a ladder, replays,
