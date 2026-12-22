@@ -50,11 +50,16 @@ impl Replay {
             std::fs::read(directory.join(file)).map_err(|error| format!("{}: {error}", directory.join(file).display()))
         };
         let transcript = Transcript::decode(&read("transcript.bin")?).map_err(|error| error.to_string())?;
+        let greetings = transcript.greetings()?;
         let mut orders = [Vec::new(), Vec::new()];
         for (player, orders) in orders.iter_mut().enumerate() {
             let shown = read(&format!("reveal{player}.bin"))
                 .map_err(|why| format!("{why} (a player who showed no orders cannot be replayed)"))?;
-            *orders = Reveal::decode(&shown).map_err(|error| error.to_string())?.orders;
+            let reveal = Reveal::decode(&shown).map_err(|error| error.to_string())?;
+            if split::sign::master_commitment(&reveal.master) != greetings[player].master {
+                return Err(format!("reveal{player}.bin does not match the key promised for this match"));
+            }
+            *orders = reveal.orders;
         }
         Ok(Replay::new(transcript.map, orders, transcript.settings))
     }

@@ -13,6 +13,9 @@ cargo run --release -p play -- --replay /tmp/match     # a saved match again, wi
 The maps are `crossing`, `quarry`, `lakes` and `wide`. `tiles` tests sight tile by tile and `blocks` on 2 by 2
 blocks, which is cheaper and a little coarser ([limits](limits.md)).
 
+Use a fresh directory for each `--save`. Both the desktop game and `split-play` refuse to overwrite
+an existing match or a partial save. An empty directory is fine.
+
 ## Controls
 
 Left click selects a unit or building, and dragging selects every unit in the box. Right click sends the selected
@@ -57,8 +60,8 @@ it showed them. A player whose key never arrives is ruled not to have shown it a
 A saved match can be handed in too, by anyone:
 
 ```bash
-cargo run --release -p split --bin split-play -- crossing blocks --cheat peek --at 300 --match one --save /tmp/match
-cargo run --release -p judge -- report JUDGE:7800 /tmp/match
+cargo run --release -p split --bin split-play -- crossing blocks --cheat peek --at 300 --match one --save /tmp/match-one
+cargo run --release -p judge -- report JUDGE:7800 /tmp/match-one
 ```
 
 ## Replays and watching
@@ -107,8 +110,8 @@ cargo run --release -p split --bin split-play -- quarry tiles     # the same as 
 cargo run --release -p play -- quarry --self --after 200 --picture /tmp/p.png   # a picture of a match
 
 # The second player's client is hacked from turn 300; then the audit of the saved record:
-cargo run --release -p split --bin split-play -- crossing blocks --cheat peek --at 300 --save /tmp/match
-cargo run --release -p split --bin audit -- /tmp/match
+cargo run --release -p split --bin split-play -- crossing blocks --cheat peek --at 300 --save /tmp/match-two
+cargo run --release -p split --bin audit -- /tmp/match-two
 ```
 
 The cheats are `peek`, `hide`, `decoy`, `phantom`, `shrug`, `mint` and `deny`: looking beyond sight, hiding
