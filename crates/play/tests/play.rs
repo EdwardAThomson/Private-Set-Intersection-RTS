@@ -263,6 +263,14 @@ fn a_match_at_the_table_is_two_halves_and_passes_the_audit() {
     std::fs::remove_dir_all(&directory).unwrap();
 }
 
+#[cfg(feature = "window")]
+#[test]
+fn a_turn_timeout_does_not_award_a_win() {
+    let (mut host, _silent_peer) = tables(1_000);
+    host.turn(Vec::new());
+    assert!(matches!(host.outcome(), Some(play::table::Outcome::Stopped(_))));
+}
+
 /// Two tables on this machine with a connection between them.
 fn tables(limit: u64) -> (Table, Table) {
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();

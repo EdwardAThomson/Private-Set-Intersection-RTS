@@ -96,14 +96,14 @@ fn a_player_who_stops_answering_is_waited_for_no_longer_than_the_limit() {
     let other = std::thread::spawn(move || {
         let seat = stranger(&mut joining);
         // Holds the connection open and says nothing more.
-        std::thread::sleep(Duration::from_millis(900));
+        std::thread::sleep(Duration::from_millis(2000));
         drop((seat, joining));
     });
-    let mut host = Match::host(hosting, setup(300), random_keys()).unwrap();
+    let mut host = Match::host(hosting, setup(1000), random_keys()).unwrap();
     let started = Instant::now();
     assert!(matches!(host.turn(&rest()), Err(Stop::Silent)));
     let waited = started.elapsed();
-    assert!(waited >= Duration::from_millis(300) && waited < Duration::from_millis(800), "{waited:?}");
+    assert!(waited >= Duration::from_millis(1000) && waited < Duration::from_millis(1900), "{waited:?}");
     other.join().unwrap();
 }
 
@@ -149,6 +149,14 @@ fn a_message_the_other_player_did_not_sign_or_of_the_wrong_kind_stops_the_match(
 
 #[test]
 fn a_joiner_refuses_a_setup_that_is_no_match_of_this_game() {
+    for ms in [999, 600_001] {
+        assert!(Setup::decode(&setup(ms).encode()).is_err());
+        let (host, _peer) = pair();
+        assert!(matches!(Match::host(host, setup(ms), random_keys()), Err(Stop::Wrong(_))));
+    }
+    for ms in [1_000, 600_000] {
+        assert_eq!(Setup::decode(&setup(ms).encode()).unwrap(), setup(ms));
+    }
     let good = setup(5_000).encode();
     assert_eq!(Setup::decode(&good).unwrap(), setup(5_000));
     assert!(matches!(Setup::decode(&good[..good.len() - 1]), Err(Stop::Wrong(_))), "cut short");

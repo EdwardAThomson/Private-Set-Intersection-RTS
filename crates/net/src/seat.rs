@@ -32,6 +32,14 @@ pub struct Setup {
 }
 
 impl Setup {
+    /// A turn includes local sight calculations as well as replies from the peer.
+    fn check_limit(limit: Duration) -> Result<(), Stop> {
+        if !(Duration::from_secs(1)..=Duration::from_secs(600)).contains(&limit) {
+            return Err(Stop::Wrong("a turn limit under one second or over ten minutes".into()));
+        }
+        Ok(())
+    }
+
     pub fn encode(&self) -> Vec<u8> {
         let mut out = SETUP_MAGIC.to_vec();
         let map = self.map.text();
@@ -60,9 +68,8 @@ impl Setup {
         if !(1..=16).contains(&block) || !(1..=4096).contains(&sight_room) || !(1..=4096).contains(&held_room) {
             return Err(wrong("settings no match is played with"));
         }
-        if !(100..=600_000).contains(&limit) {
-            return Err(wrong("a wait limit under a tenth of a second or over ten minutes"));
-        }
+        let limit = Duration::from_millis(limit as u64);
+        Self::check_limit(limit)?;
         if rest.len() != 20 + length as usize {
             return Err(wrong("not as long as it says"));
         }
@@ -74,7 +81,7 @@ impl Setup {
         Ok(Setup {
             map,
             settings: Settings { block: block as i32, sight_room: sight_room as usize, held_room: held_room as usize },
-            limit: Duration::from_millis(limit as u64),
+            limit,
         })
     }
 }
@@ -102,12 +109,9 @@ pub struct Match {
 impl Match {
     /// Hosts a match on a connection just accepted: says what is to be played, and takes the first seat.
     pub fn host(stream: TcpStream, setup: Setup, keys: Keys) -> Result<Match, Stop> {
+        Setup::check_limit(setup.limit)?;
         let mut line = Line::new(stream).map_err(|error| Stop::Gone(error.to_string()))?;
-        line.send_until(
-            Kind::Setup,
-            &setup.encode(),
-            Instant::now().checked_add(setup.limit).ok_or_else(|| Stop::Wrong("the wait limit is too long".into()))?,
-        )?;
+        line.send_until(Kind::Setup, &setup.encode(), Instant::now() + setup.limit)?;
         Match::greet(line, setup, 0, keys)
     }
 

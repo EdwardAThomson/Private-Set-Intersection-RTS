@@ -99,3 +99,17 @@ impl Drop for Line {
         let _ = self.stream.shutdown(Shutdown::Both);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_expired_deadline_sends_nothing() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut line = Line::new(TcpStream::connect(listener.local_addr().unwrap()).unwrap()).unwrap();
+        let (_peer, _) = listener.accept().unwrap();
+        assert!(matches!(line.send_until(Kind::Turn, &[1], Instant::now()), Err(Stop::Silent)));
+        assert_eq!(line.sent, 0);
+    }
+}
