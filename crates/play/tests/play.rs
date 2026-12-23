@@ -322,10 +322,25 @@ fn a_table_plays_another_machine_and_claims_the_match_if_it_leaves() {
     assert!(matches!(host.outcome(), Some(Outcome::Forfeit(_))), "{:?}", host.outcome());
     assert_eq!(host.note(), None, "no audit: the other player showed no key");
     let directory = std::env::temp_dir().join(format!("psi-rts-forfeit-{}", std::process::id()));
+    // A forfeit must never borrow a previous opponent's reveal, even if the directory was
+    // empty when the match started. The previous save must remain intact.
+    let previous = Table::new(mapgen::named("crossing").unwrap(), Settings::BLOCKS, 1);
+    previous.save(&directory).unwrap();
+    let original = std::fs::read(directory.join("transcript.bin")).unwrap();
+    let other = std::fs::read(directory.join("reveal1.bin")).unwrap();
+    assert_eq!(host.save(&directory).unwrap_err().kind(), std::io::ErrorKind::AlreadyExists);
+    assert_eq!(std::fs::read(directory.join("transcript.bin")).unwrap(), original);
+    assert!(!directory.join("shown0.bin").exists());
+    play::replay::Replay::load(&directory).unwrap();
+    std::fs::remove_dir_all(&directory).unwrap();
+
     host.save(&directory).unwrap();
     assert!(directory.join("transcript.bin").exists() && directory.join("reveal0.bin").exists());
     assert!(!directory.join("reveal1.bin").exists());
     assert!(directory.join("shown0.bin").exists() && !directory.join("shown1.bin").exists());
+    // Also reject a mixed save produced by an older client.
+    std::fs::write(directory.join("reveal1.bin"), other).unwrap();
+    assert!(play::replay::Replay::load(&directory).is_err());
     std::fs::remove_dir_all(&directory).unwrap();
 
     // Told of a judge, the table reports the match to it on its next turn: the record and its own key.
@@ -385,5 +400,23 @@ fn a_saved_match_is_replayed_with_the_fog_lifted_or_as_either_player_saw_it() {
     // Without what a player showed there is nothing to replay.
     std::fs::remove_file(directory.join("reveal1.bin")).unwrap();
     assert!(Replay::load(&directory).is_err());
+    std::fs::remove_dir_all(&directory).unwrap();
+}
+
+#[cfg(feature = "window")]
+#[test]
+fn a_partial_save_is_preserved_even_without_a_transcript() {
+    let directory = std::env::temp_dir().join(format!("psi-rts-partial-{}", std::process::id()));
+    std::fs::create_dir(&directory).unwrap();
+    let table = Table::new(mapgen::named("crossing").unwrap(), Settings::BLOCKS, 0);
+    for name in ["shown0.bin", "shown1.bin", "reveal0.bin", "reveal1.bin"] {
+        let old = directory.join(name);
+        std::fs::write(&old, b"old").unwrap();
+        assert_eq!(table.save(&directory).unwrap_err().kind(), std::io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read(&old).unwrap(), b"old");
+        assert_eq!(std::fs::read_dir(&directory).unwrap().count(), 1);
+        std::fs::remove_file(old).unwrap();
+    }
+    table.save(&directory).unwrap();
     std::fs::remove_dir_all(&directory).unwrap();
 }

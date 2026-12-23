@@ -486,6 +486,9 @@ fn main() {
         return;
     }
 
+    if let Some(directory) = &options.save {
+        split::save::check(directory).unwrap_or_else(|e| fail(&format!("{}: {e}", directory.display())));
+    }
     let mut table = table(&options);
     if let Some(address) = &options.watchers {
         let address = if address.contains(':') { address.clone() } else { format!("0.0.0.0:{address}") };
