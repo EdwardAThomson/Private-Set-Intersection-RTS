@@ -345,8 +345,12 @@ impl Judge {
     /// Takes up the rulings in a judge's file again. A later line for a match replaces an earlier one; lines
     /// that cannot be read are counted and left out. The records themselves are not kept in the file, so a
     /// ruling that could still change needs the whole match handed in again.
+    /// Only newline-terminated rulings count. An incomplete final line counts as unread.
     pub fn restore(&mut self, file: &str) -> usize {
-        let mut unread = 0;
+        // A crash can leave a valid-looking prefix of a ruling without its final newline.
+        let complete = file.rfind('\n').map_or(0, |at| at + 1);
+        let mut unread = usize::from(complete != file.len());
+        let file = &file[..complete];
         for line in file.lines().filter(|line| !line.trim().is_empty()) {
             let mut words = line.splitn(4, ' ');
             let read = (|| {

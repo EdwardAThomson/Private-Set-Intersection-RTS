@@ -25,6 +25,7 @@
 pub mod audit;
 mod duel;
 mod half;
+pub mod save;
 pub mod sign;
 pub mod wire;
 

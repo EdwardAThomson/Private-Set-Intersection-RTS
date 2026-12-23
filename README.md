@@ -1,13 +1,17 @@
-# PSI-RTS: fog of war that a hacked client cannot lift
+# PSI-RTS: peer-to-peer fog of war
 
-A small 1v1 real-time strategy game in which neither player's machine ever holds the enemy units its player
-cannot see. What each side sees is settled between the two machines by Private Set Intersection (PSI), with no
-server in the middle.
+A small 1v1 real-time strategy game. Each machine runs its own side. The two machines use Private Set
+Intersection (PSI) to work out what each player can see, with no server in the middle.
+
+The desktop game defaults to **2×2 blocks** for speed. At the edge of sight, a machine can learn about units
+up to one tile beyond what the player sees. Choose **exact tiles** to limit each honest sight test to the
+visible tiles. A client that lies about its sight can learn more during play. The [post-match audit](#a-player-who-lies)
+checks these requests once both players reveal their keys and orders. See [the scripted cheats](docs/playing.md#without-a-window)
+and [the limits](docs/limits.md).
 
 ![A match from one player's seat](docs/screenshots/game.jpg)
 
-*One player's view. The black is not hidden by the drawing code: this machine was never sent what is there.
-The panel's last lines count everything it holds of the enemy.*
+*One player's view. The panel counts the enemy units and buildings the simulation remembers.*
 
 ## What this is, and why
 
@@ -19,8 +23,8 @@ it happening.
 It exists because map hacks are an old problem. Most RTS games have both machines run the whole game, so each
 holds every enemy unit and only the drawing code hides them. A hacked client simply draws them. Anti-cheat
 software tries to spot the hack, and a trusted server can hold the game instead, at the price of running one.
-This takes away what the hack would read, with no third machine: each machine runs its own side only, and the
-enemy units its player cannot see are never sent to it.
+Here, each player's machine receives only the enemy information revealed by the sight tests and gameplay,
+such as the position of a unit that fires a shot.
 
 Map hacks are a known problem in big competitive games, Age of Empires II among them, and the cryptographic
 answer has been studied before. [docs/background.md](docs/background.md) has the context and the earlier work.
@@ -32,9 +36,11 @@ measured and its limits stated. It is not a finished game, and not yet something
 
 ## How it works
 
-Every second turn the two machines run Private Set Intersection (PSI) over two sets: "the tiles I can see" and
-"the tiles where you have something". Each learns what is on the tiles in its own sight and nothing about the
-rest, and the other never learns which tiles were looked at.
+Every second turn, the two machines use PSI to match the places one player can see with the places where
+the other has something. The owner learns nothing about which places the other player looked at.
+
+In `tiles` mode each place is one tile. In `blocks` mode, seeing any tile in a 2×2 block lets the machine
+open records for the whole block. The game discards records outside the player's actual sight.
 
 The protocol is Edward Thomson's, from his C++ library
 [Private-Set-Intersection](https://github.com/EdwardAThomson/Private-Set-Intersection); `crates/psi` is a Rust
@@ -95,7 +101,8 @@ computer, and nobody outside has reviewed the cryptography or the code.
 Rust comes from `rust-toolchain.toml`. The window needs a screen.
 
 ```bash
-cargo run --release -p play          # play the scripted player
+cargo run --release -p play          # play the scripted player on 2×2 blocks
+cargo run --release -p play -- tiles # play with exact sight tests
 cargo test                           # every check, about half a minute
 
 # The browser page: both machines side by side, and the messages between them
@@ -104,8 +111,9 @@ tools/web/build.sh
 python3 -m http.server 8000 -d web/showcase    # then http://localhost:8000/
 
 # A match with a hacked client, and the audit that names it
-cargo run --release -p split --bin split-play -- crossing blocks --cheat peek --at 300 --save /tmp/match
-cargo run --release -p split --bin audit -- /tmp/match
+match_dir=$(mktemp -d)  # a fresh directory for this match
+cargo run --release -p split --bin split-play -- crossing blocks --cheat peek --at 300 --save "$match_dir"
+cargo run --release -p split --bin audit -- "$match_dir"
 ```
 
 [docs/playing.md](docs/playing.md) has the controls, playing another person, a judge for a ladder, replays,

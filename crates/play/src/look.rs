@@ -623,7 +623,7 @@ fn panel(canvas: &mut Canvas, side: &Side, ui: &Ui, info: &Info, ground: Option<
     line(canvas, DIM, &format!("A TEST: {:.0} MS (MEAN {:.0})", info.costs.last_ms, info.costs.mean_ms));
     line(canvas, DIM, &format!("SENT: {:.0} KB A SECOND", info.costs.sent_a_second / 1000.0));
     line(canvas, DIM, "");
-    line(canvas, TEXT, "ALL THIS MACHINE HOLDS");
+    line(canvas, TEXT, "WHAT THIS SIDE KNOWS");
     line(canvas, TEXT, "OF THE ENEMY:");
     line(canvas, ENEMY, &format!("{} UNITS IN SIGHT", side.known_units().len()));
     line(canvas, ENEMY, &format!("{} BUILDINGS SEEN", side.ghosts().count()));

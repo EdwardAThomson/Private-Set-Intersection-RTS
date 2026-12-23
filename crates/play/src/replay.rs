@@ -11,7 +11,7 @@ use sim::game::Game;
 use sim::map::Map;
 use sim::side::{Order, Side};
 use sim::{Cell, TICKS_PER_TURN};
-use split::audit::{Reveal, Transcript};
+use split::audit::{Reveal, Shown, Transcript};
 use split::Settings;
 
 use crate::score::Outcome;
@@ -50,11 +50,28 @@ impl Replay {
             std::fs::read(directory.join(file)).map_err(|error| format!("{}: {error}", directory.join(file).display()))
         };
         let transcript = Transcript::decode(&read("transcript.bin")?).map_err(|error| error.to_string())?;
+        let greetings = transcript.greetings()?;
         let mut orders = [Vec::new(), Vec::new()];
         for (player, orders) in orders.iter_mut().enumerate() {
-            let shown = read(&format!("reveal{player}.bin"))
+            let bytes = read(&format!("reveal{player}.bin"))
                 .map_err(|why| format!("{why} (a player who showed no orders cannot be replayed)"))?;
-            *orders = Reveal::decode(&shown).map_err(|error| error.to_string())?.orders;
+            let reveal = Reveal::decode(&bytes).map_err(|error| error.to_string())?;
+            if split::sign::master_commitment(&reveal.master) != greetings[player].master {
+                return Err(format!("reveal{player}.bin does not match the key promised for this match"));
+            }
+            // Older and local saves may have only the unsigned reveal.
+            let name = format!("shown{player}.bin");
+            match std::fs::read(directory.join(&name)) {
+                Ok(bytes) => {
+                    let shown = Shown::decode(&bytes).map_err(|error| error.to_string())?;
+                    if shown.player as usize != player || shown.reveal != reveal || !shown.signed_for(&transcript) {
+                        return Err(format!("{name} does not authenticate this player's reveal"));
+                    }
+                }
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => return Err(format!("{name}: {error}")),
+            }
+            *orders = reveal.orders;
         }
         Ok(Replay::new(transcript.map, orders, transcript.settings))
     }

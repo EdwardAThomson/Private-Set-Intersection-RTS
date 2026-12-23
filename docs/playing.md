@@ -4,14 +4,19 @@ The game in a window:
 
 ```bash
 cargo run --release -p play                            # against the scripted player
-cargo run --release -p play -- wide tiles --save /tmp/match   # another map, exact sight, and keep the record
+match_dir=$(mktemp -d)  # a fresh directory for this match
+cargo run --release -p play -- wide tiles --save "$match_dir"   # another map, exact sight, and keep the record
 cargo run --release -p play -- --host 7777 quarry      # wait for another person, on this map
 cargo run --release -p play -- --join 192.0.2.7:7777   # join the match hosted at that address
-cargo run --release -p play -- --replay /tmp/match     # a saved match again, with the fog lifted
+cargo run --release -p play -- --replay "$match_dir"     # a saved match again, with the fog lifted
 ```
 
 The maps are `crossing`, `quarry`, `lakes` and `wide`. `tiles` tests sight tile by tile and `blocks` on 2 by 2
 blocks, which is cheaper and a little coarser ([limits](limits.md)).
+
+Use a fresh directory for each `--save`. Both the desktop game and `split-play` refuse to overwrite
+an existing match or a partial save. An empty directory is fine. After a write error the saver tries to remove its own files.
+A crash can leave a partial save. Keep it separate and use a fresh directory for the next game.
 
 ## Controls
 
@@ -55,11 +60,16 @@ however it ended, each machine sends the judge the record, its own key and order
 it showed them. A player whose key never arrives is ruled not to have shown it after the judge's `--wait`
 (60 seconds unless set).
 
+With `--keep`, use a single judge per log. If saving fails, the judge prints the error and refuses reports
+and table requests until it can write again. Fix the storage problem and retry while the judge is running.
+Pending rulings live in memory. An incomplete final line is ignored on restart and discarded on the next write.
+
 A saved match can be handed in too, by anyone:
 
 ```bash
-cargo run --release -p split --bin split-play -- crossing blocks --cheat peek --at 300 --match one --save /tmp/match
-cargo run --release -p judge -- report JUDGE:7800 /tmp/match
+match_dir=$(mktemp -d)  # a fresh directory for this match
+cargo run --release -p split --bin split-play -- crossing blocks --cheat peek --at 300 --match one --save "$match_dir"
+cargo run --release -p judge -- report JUDGE:7800 "$match_dir"
 ```
 
 ## Replays and watching
@@ -67,6 +77,9 @@ cargo run --release -p judge -- report JUDGE:7800 /tmp/match
 `--replay DIRECTORY` plays a saved match again (`--from SECONDS` starts part way in). It needs what both
 players showed after the match, so it is the whole game: Space pauses, `1` and `2` sit at either seat, `F`
 lets the fog fall to show what that player saw or lifts it again, and `+` and `-` change the speed.
+
+Replay checks the keys against the match greetings and checks any signed copies of the orders that
+accompany the save. Older saves without those signatures still load. Run `audit` to verify the play itself.
 
 During a match, `--watchers PORT` lets other machines look on with `--watch ADDRESS:PORT`. A watcher sees one
 player's own view, because that is all that player's machine has to show. Nobody can watch both sides of a
@@ -108,8 +121,9 @@ cargo run --release -p split --bin split-play -- quarry tiles     # the same as 
 cargo run --release -p play -- quarry --self --after 200 --picture /tmp/p.png   # a picture of a match
 
 # The second player's client is hacked from turn 300; then the audit of the saved record:
-cargo run --release -p split --bin split-play -- crossing blocks --cheat peek --at 300 --save /tmp/match
-cargo run --release -p split --bin audit -- /tmp/match
+match_dir=$(mktemp -d)  # a fresh directory for this match
+cargo run --release -p split --bin split-play -- crossing blocks --cheat peek --at 300 --save "$match_dir"
+cargo run --release -p split --bin audit -- "$match_dir"
 ```
 
 The cheats are `peek`, `hide`, `decoy`, `phantom`, `shrug`, `mint` and `deny`: looking beyond sight, hiding

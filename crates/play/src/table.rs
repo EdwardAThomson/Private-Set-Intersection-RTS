@@ -203,26 +203,15 @@ impl Table {
     /// Writes the record of the match and what each player shows afterwards, for the `audit` command. From a
     /// match with another machine, the other player's file is written only if that player showed its key.
     pub fn save(&self, directory: &std::path::Path) -> std::io::Result<()> {
-        std::fs::create_dir_all(directory)?;
-        let (transcript, reveals) = match &self.game {
-            Game::Scripted { duel, .. } => (duel.transcript(), duel.reveals().map(Some)),
+        let (transcript, reveals, shown) = match &self.game {
+            Game::Scripted { duel, .. } => (duel.transcript(), duel.reveals().map(Some), Vec::new()),
             Game::Remote(seat) => {
                 let (mine, theirs) = (Some(seat.reveal()), seat.shown().cloned());
-                (seat.transcript(), if seat.player() == 0 { [mine, theirs] } else { [theirs, mine] })
+                let reveals = if seat.player() == 0 { [mine, theirs] } else { [theirs, mine] };
+                let report = seat.report();
+                (report.transcript, reveals, report.shown)
             }
         };
-        if let Game::Remote(seat) = &self.game {
-            // What a judge is handed (`judge report`): the same, signed.
-            for shown in seat.report().shown {
-                std::fs::write(directory.join(format!("shown{}.bin", shown.player)), shown.encode())?;
-            }
-        }
-        std::fs::write(directory.join("transcript.bin"), transcript.encode())?;
-        for (player, reveal) in reveals.iter().enumerate() {
-            if let Some(reveal) = reveal {
-                std::fs::write(directory.join(format!("reveal{player}.bin")), reveal.encode())?;
-            }
-        }
-        Ok(())
+        split::save::write(directory, &transcript, &reveals, &shown)
     }
 }

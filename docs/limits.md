@@ -6,8 +6,8 @@ This is the full list. It should be said plainly wherever the game is shown.
 
 **What it stops.**
 
-- **Reading hidden units out of memory.** They are not there. A machine holds its own side and what its sight
-  tests showed it, and the window draws from that alone.
+- **Reading the whole enemy army out of memory.** Each machine runs only its own side. During play, sight
+  tests and shots reveal enemy information. The block mode described below can reveal more than the window draws.
 - **Reading them off the wire.** What a machine asks about is blinded, what it is told is sealed, and every
   message of a kind is the same length whatever is in it.
 - **A forged or borrowed record.** Every message is signed for its match (both players' greetings), its turn

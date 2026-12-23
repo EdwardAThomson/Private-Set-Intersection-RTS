@@ -8,23 +8,25 @@ in `docs/` (`playing.md` for how to run and play things, `limits.md` for every l
 ```bash
 cargo test                                   # every check, about half a minute
 cargo test -p split -- --ignored             # a whole game as two halves against the full game, half a minute
+cargo test -p play --no-default-features     # UI tests without the window or network
 cargo clippy --all-targets -- -D warnings
 cargo fmt
 cargo run --release -p psi --bin psi-bench   # how long an exchange takes, by set size
 cargo run --release -p sim --bin play -- quarry 0 2   # two scripted players (styles 0 and 2) play a whole game
 cargo run --release -p split --bin split-play -- wide tiles 0 3   # the same as two halves: time and bytes
-cargo run --release -p split --bin split-play -- crossing blocks --cheat peek --save /tmp/match   # a hacked client
-cargo run --release -p split --bin audit -- /tmp/match   # and the audit that names it (cheats: see split-play)
+match_dir=$(mktemp -d)  # a fresh directory for this match
+cargo run --release -p split --bin split-play -- crossing blocks --cheat peek --save "$match_dir"   # a hacked client
+cargo run --release -p split --bin audit -- "$match_dir"   # and the audit that names it (cheats: see split-play)
 cargo run --release -p play                  # the game in a window, against the scripted player (needs a screen)
 cargo run --release -p play -- quarry --self --after 200 --picture /tmp/p.png   # a picture of a match, no window
 cargo run --release -p play -- --host 7777   # wait for another machine; it runs: play -- --join ADDRESS:7777
 cargo run --release -p judge -- serve 7800 --keep /tmp/results.txt   # a judge; players add --judge ADDRESS:7800 --key FILE
-cargo run --release -p judge -- report 127.0.0.1:7800 /tmp/match   # hands it a saved match; `table` prints its table
+cargo run --release -p judge -- report 127.0.0.1:7800 "$match_dir"   # hands it a saved match; `table` prints its table
 cargo build --release -p capi                # libpsi_rts.a, the audit for a C or C++ judge (crates/capi/include/psi_rts.h)
 cmake -S chain -B chain/build && cmake --build chain/build -j && chain/build/psirts_tests   # the chain processor's C++ tests (chain/README.md)
 PYTHON chain/devnet/test.py                  # the processor on a local chain (needs chain/setup.sh; PYTHON is the bridge's, see chain/README.md)
 PYTHON chain/devnet/play.py                  # whole games on it, every move written by chain-moves (crates/chain); two minutes
-cargo run --release -p play -- --replay /tmp/match   # a saved match again, fog lifted (--watchers / --watch: live)
+cargo run --release -p play -- --replay "$match_dir"   # a saved match again, fog lifted (--watchers / --watch: live)
 cargo build --release --target wasm32-unknown-unknown -p psi --example wasm_bench && node tools/bench/wasm.mjs
 tools/web/build.sh && node web/showcase/check.mjs   # the browser page (web/showcase), played in a real browser
 python3 tools/figures/figures.py             # draws docs/figures again (--check: fails if they are stale)
@@ -49,6 +51,7 @@ python3 tools/figures/figures.py             # draws docs/figures again (--check
   the other player. Whatever crosses between halves is bytes in `split::wire`, one reading and one writing per
   message, and every message of a kind is the same length whatever is in it (but for the public list of shots).
   The split game must stay the full game: `crates/split/tests/split.rs` compares them byte for byte each turn.
+- **Match files.** `split::save` writes the desktop and scripted match files. Use a fresh directory for each game.
 - **The audit is the honest machines again.** `split::audit` replays both `Half`s from the revealed master keys
   and orders and compares each message's hash with the signed one. So anything a `Half` sends must follow from
   its side, its master key and what it was sent, and from nothing else: no clock, no randomness, no thread

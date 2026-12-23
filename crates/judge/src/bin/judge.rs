@@ -50,7 +50,12 @@ fn main() {
         ("serve", [address]) => {
             let address = if address.contains(':') { address.clone() } else { format!("0.0.0.0:{address}") };
             let mut judge = Judge::new(wait);
-            if let Some(file) = keep.as_ref().and_then(|path| std::fs::read_to_string(path).ok()) {
+            if let Some(path) = &keep {
+                let file = match std::fs::read_to_string(path) {
+                    Ok(file) => file,
+                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+                    Err(e) => fail(&format!("cannot read {}: {e}", path.display())),
+                };
                 let unread = judge.restore(&file);
                 println!("took up {} players from the file ({unread} lines could not be read)", judge.table().len());
             }

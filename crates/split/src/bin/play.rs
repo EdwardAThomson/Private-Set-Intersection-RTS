@@ -61,6 +61,9 @@ fn main() {
     };
     hack(&Duel::new(map.clone(), [Keys::from_phrase("a"), Keys::from_phrase("b")], settings));
 
+    if let Some(directory) = &save {
+        split::save::check(directory.as_ref()).unwrap_or_else(|e| fail(&format!("{directory}: {e}")));
+    }
     let mut game = Game::new(map.clone());
     let keys = ["first player", "second player"].map(|player| {
         let keys = Keys::from_phrase(player);
@@ -149,20 +152,8 @@ fn main() {
     );
 
     if let Some(directory) = save {
-        let write = |file: &str, bytes: Vec<u8>| {
-            let path = std::path::Path::new(&directory).join(file);
-            if let Err(error) = std::fs::create_dir_all(&directory).and_then(|()| std::fs::write(&path, &bytes)) {
-                fail(&format!("{}: {error}", path.display()));
-            }
-            println!("wrote {} ({} kB)", path.display(), bytes.len().div_ceil(1000));
-        };
-        write("transcript.bin", duel.transcript().encode());
-        let [first, second] = duel.reveals();
-        write("reveal0.bin", first.encode());
-        write("reveal1.bin", second.encode());
-        // The same under each player's signature: what a judge is handed (`judge report`).
-        let [first, second] = duel.shown();
-        write("shown0.bin", first.encode());
-        write("shown1.bin", second.encode());
+        split::save::write(directory.as_ref(), &duel.transcript(), &duel.reveals().map(Some), &duel.shown())
+            .unwrap_or_else(|e| fail(&format!("{directory}: {e}")));
+        println!("saved the match to {directory}");
     }
 }

@@ -2,14 +2,18 @@
 
 use play::canvas::Canvas;
 use play::look::{self, Info, Motion};
-use play::table::{Costs, Table};
+use play::score::{Costs, Outcome};
+#[cfg(feature = "window")]
+use play::table::Table;
 use play::ui::{Input, Key, Ui, TILE};
 use sim::game::Game;
 use sim::kinds::Kind;
 use sim::map::{Map, Terrain};
+#[cfg(feature = "window")]
 use sim::mapgen;
 use sim::side::{Order, Side};
 use sim::Cell;
+#[cfg(feature = "window")]
 use split::audit::{audit, Verdict};
 use split::Settings;
 
@@ -224,7 +228,7 @@ fn the_picture_is_drawn_at_any_size_and_with_everything_on() {
         ui.input(Input::Mouse(size.0 / 3, size.1 / 2), &side);
         let mut canvas = Canvas::new(size.0, size.1);
         let mut motion = Motion::default();
-        for outcome in [play::table::Outcome::Won, play::table::Outcome::Stopped("why".to_string())] {
+        for outcome in [Outcome::Won, Outcome::Stopped("why".to_string())] {
             let info = Info {
                 costs: Costs::default(),
                 settings: Settings::TILES,
@@ -238,6 +242,7 @@ fn the_picture_is_drawn_at_any_size_and_with_everything_on() {
     }
 }
 
+#[cfg(feature = "window")]
 #[test]
 fn a_match_at_the_table_is_two_halves_and_passes_the_audit() {
     let directory = std::env::temp_dir().join(format!("psi-rts-table-{}", std::process::id()));
@@ -272,6 +277,7 @@ fn a_turn_timeout_does_not_award_a_win() {
 }
 
 /// Two tables on this machine with a connection between them.
+#[cfg(feature = "window")]
 fn tables(limit: u64) -> (Table, Table) {
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let joining = std::net::TcpStream::connect(listener.local_addr().unwrap()).unwrap();
@@ -286,8 +292,9 @@ fn tables(limit: u64) -> (Table, Table) {
     (Table::remote(host.join().unwrap()), Table::remote(joiner))
 }
 
+#[cfg(feature = "window")]
 #[test]
-fn a_table_plays_another_machine_and_claims_the_match_if_it_leaves() {
+fn a_table_plays_another_machine_and_stops_with_no_winner_if_it_leaves() {
     let (mut host, mut joiner) = tables(2_000);
     assert_eq!((host.side().player, joiner.side().player), (0, 1));
     assert_eq!(joiner.settings, Settings::BLOCKS, "the joiner takes the host's settings");
@@ -313,14 +320,29 @@ fn a_table_plays_another_machine_and_claims_the_match_if_it_leaves() {
     // and the record so far can still be saved.
     drop(joiner);
     host.turn(Vec::new());
-    assert!(matches!(host.outcome(), Some(play::table::Outcome::Stopped(_))), "{:?}", host.outcome());
-    assert_eq!(play::table::state_of(host.outcome()), 4, "and those watching are not told of a win");
+    assert!(matches!(host.outcome(), Some(Outcome::Stopped(_))), "{:?}", host.outcome());
+    assert_eq!(play::score::state_of(host.outcome()), 4, "and those watching are not told of a win");
     assert_eq!(host.note(), None, "no audit: the other player showed no key");
     let directory = std::env::temp_dir().join(format!("psi-rts-forfeit-{}", std::process::id()));
+    // A stopped match must never borrow a previous opponent's reveal, even if the directory was
+    // empty when the match started. The previous save must remain intact.
+    let previous = Table::new(mapgen::named("crossing").unwrap(), Settings::BLOCKS, 1);
+    previous.save(&directory).unwrap();
+    let original = std::fs::read(directory.join("transcript.bin")).unwrap();
+    let other = std::fs::read(directory.join("reveal1.bin")).unwrap();
+    assert_eq!(host.save(&directory).unwrap_err().kind(), std::io::ErrorKind::AlreadyExists);
+    assert_eq!(std::fs::read(directory.join("transcript.bin")).unwrap(), original);
+    assert!(!directory.join("shown0.bin").exists());
+    play::replay::Replay::load(&directory).unwrap();
+    std::fs::remove_dir_all(&directory).unwrap();
+
     host.save(&directory).unwrap();
     assert!(directory.join("transcript.bin").exists() && directory.join("reveal0.bin").exists());
     assert!(!directory.join("reveal1.bin").exists());
     assert!(directory.join("shown0.bin").exists() && !directory.join("shown1.bin").exists());
+    // Also reject a mixed save produced by an older client.
+    std::fs::write(directory.join("reveal1.bin"), other).unwrap();
+    assert!(play::replay::Replay::load(&directory).is_err());
     std::fs::remove_dir_all(&directory).unwrap();
 
     // Told of a judge, the table reports the match to it on its next turn: the record and its own key.
@@ -336,6 +358,7 @@ fn a_table_plays_another_machine_and_claims_the_match_if_it_leaves() {
     assert_eq!(judge.lock().unwrap().table().len(), 0, "told once, and nothing is ruled until the wait is over");
 }
 
+#[cfg(feature = "window")]
 #[test]
 fn a_saved_match_is_replayed_with_the_fog_lifted_or_as_either_player_saw_it() {
     use play::replay::{Control, Replay};
@@ -379,5 +402,23 @@ fn a_saved_match_is_replayed_with_the_fog_lifted_or_as_either_player_saw_it() {
     // Without what a player showed there is nothing to replay.
     std::fs::remove_file(directory.join("reveal1.bin")).unwrap();
     assert!(Replay::load(&directory).is_err());
+    std::fs::remove_dir_all(&directory).unwrap();
+}
+
+#[cfg(feature = "window")]
+#[test]
+fn a_partial_save_is_preserved_even_without_a_transcript() {
+    let directory = std::env::temp_dir().join(format!("psi-rts-partial-{}", std::process::id()));
+    std::fs::create_dir(&directory).unwrap();
+    let table = Table::new(mapgen::named("crossing").unwrap(), Settings::BLOCKS, 0);
+    for name in ["shown0.bin", "shown1.bin", "reveal0.bin", "reveal1.bin"] {
+        let old = directory.join(name);
+        std::fs::write(&old, b"old").unwrap();
+        assert_eq!(table.save(&directory).unwrap_err().kind(), std::io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read(&old).unwrap(), b"old");
+        assert_eq!(std::fs::read_dir(&directory).unwrap().count(), 1);
+        std::fs::remove_file(old).unwrap();
+    }
+    table.save(&directory).unwrap();
     std::fs::remove_dir_all(&directory).unwrap();
 }
