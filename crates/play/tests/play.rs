@@ -2,14 +2,18 @@
 
 use play::canvas::Canvas;
 use play::look::{self, Info, Motion};
-use play::table::{Costs, Table};
+use play::score::{Costs, Outcome};
+#[cfg(feature = "window")]
+use play::table::Table;
 use play::ui::{Input, Key, Ui, TILE};
 use sim::game::Game;
 use sim::kinds::Kind;
 use sim::map::{Map, Terrain};
+#[cfg(feature = "window")]
 use sim::mapgen;
 use sim::side::{Order, Side};
 use sim::Cell;
+#[cfg(feature = "window")]
 use split::audit::{audit, Verdict};
 use split::Settings;
 
@@ -224,7 +228,7 @@ fn the_picture_is_drawn_at_any_size_and_with_everything_on() {
         ui.input(Input::Mouse(size.0 / 3, size.1 / 2), &side);
         let mut canvas = Canvas::new(size.0, size.1);
         let mut motion = Motion::default();
-        for outcome in [play::table::Outcome::Won, play::table::Outcome::Stopped("why".to_string())] {
+        for outcome in [Outcome::Won, Outcome::Stopped("why".to_string())] {
             let info = Info {
                 costs: Costs::default(),
                 settings: Settings::TILES,
@@ -238,6 +242,7 @@ fn the_picture_is_drawn_at_any_size_and_with_everything_on() {
     }
 }
 
+#[cfg(feature = "window")]
 #[test]
 fn a_match_at_the_table_is_two_halves_and_passes_the_audit() {
     let directory = std::env::temp_dir().join(format!("psi-rts-table-{}", std::process::id()));
@@ -264,6 +269,7 @@ fn a_match_at_the_table_is_two_halves_and_passes_the_audit() {
 }
 
 /// Two tables on this machine with a connection between them.
+#[cfg(feature = "window")]
 fn tables(limit: u64) -> (Table, Table) {
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let joining = std::net::TcpStream::connect(listener.local_addr().unwrap()).unwrap();
@@ -278,6 +284,7 @@ fn tables(limit: u64) -> (Table, Table) {
     (Table::remote(host.join().unwrap()), Table::remote(joiner))
 }
 
+#[cfg(feature = "window")]
 #[test]
 fn a_table_plays_another_machine_and_claims_the_match_if_it_leaves() {
     let (mut host, mut joiner) = tables(2_000);
@@ -304,7 +311,7 @@ fn a_table_plays_another_machine_and_claims_the_match_if_it_leaves() {
     // The other machine goes. The match is this one's by forfeit, and the record so far can still be saved.
     drop(joiner);
     host.turn(Vec::new());
-    assert!(matches!(host.outcome(), Some(play::table::Outcome::Forfeit(_))), "{:?}", host.outcome());
+    assert!(matches!(host.outcome(), Some(Outcome::Forfeit(_))), "{:?}", host.outcome());
     assert_eq!(host.note(), None, "no audit: the other player showed no key");
     let directory = std::env::temp_dir().join(format!("psi-rts-forfeit-{}", std::process::id()));
     host.save(&directory).unwrap();
@@ -326,6 +333,7 @@ fn a_table_plays_another_machine_and_claims_the_match_if_it_leaves() {
     assert_eq!(judge.lock().unwrap().table().len(), 0, "told once, and nothing is ruled until the wait is over");
 }
 
+#[cfg(feature = "window")]
 #[test]
 fn a_saved_match_is_replayed_with_the_fog_lifted_or_as_either_player_saw_it() {
     use play::replay::{Control, Replay};
