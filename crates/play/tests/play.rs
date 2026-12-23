@@ -294,7 +294,7 @@ fn tables(limit: u64) -> (Table, Table) {
 
 #[cfg(feature = "window")]
 #[test]
-fn a_table_plays_another_machine_and_claims_the_match_if_it_leaves() {
+fn a_table_plays_another_machine_and_stops_with_no_winner_if_it_leaves() {
     let (mut host, mut joiner) = tables(2_000);
     assert_eq!((host.side().player, joiner.side().player), (0, 1));
     assert_eq!(joiner.settings, Settings::BLOCKS, "the joiner takes the host's settings");
@@ -316,13 +316,15 @@ fn a_table_plays_another_machine_and_claims_the_match_if_it_leaves() {
     assert_eq!(host.costs.tests, 3);
     assert!(host.costs.sent_a_second > 10_000.0 && host.costs.mean_ms > 0.0);
 
-    // The other machine goes. The match is this one's by forfeit, and the record so far can still be saved.
+    // The other machine goes. The match stops with no winner, since this machine cannot know why it went,
+    // and the record so far can still be saved.
     drop(joiner);
     host.turn(Vec::new());
-    assert!(matches!(host.outcome(), Some(Outcome::Forfeit(_))), "{:?}", host.outcome());
+    assert!(matches!(host.outcome(), Some(Outcome::Stopped(_))), "{:?}", host.outcome());
+    assert_eq!(play::score::state_of(host.outcome()), 4, "and those watching are not told of a win");
     assert_eq!(host.note(), None, "no audit: the other player showed no key");
     let directory = std::env::temp_dir().join(format!("psi-rts-forfeit-{}", std::process::id()));
-    // A forfeit must never borrow a previous opponent's reveal, even if the directory was
+    // A stopped match must never borrow a previous opponent's reveal, even if the directory was
     // empty when the match started. The previous save must remain intact.
     let previous = Table::new(mapgen::named("crossing").unwrap(), Settings::BLOCKS, 1);
     previous.save(&directory).unwrap();

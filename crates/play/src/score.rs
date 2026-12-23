@@ -17,10 +17,9 @@ pub enum Outcome {
     Lost,
     /// Both lost their last building in the same turn.
     Draw,
-    /// The connection was lost, and the match is claimed. This cannot be proved to anyone
-    /// else: the record shows what was signed, not what was never sent.
-    Forfeit(String),
-    /// The match could not go on, and why.
+    /// The match could not go on, and why. A turn that ran out of time and a lost connection both end here,
+    /// with no winner: the record shows what was signed, not what was never sent, so this machine cannot
+    /// know whether the other player left, was cut off by someone, or was never at fault at all.
     Stopped(String),
 }
 
@@ -28,7 +27,7 @@ pub enum Outcome {
 pub fn state_of(outcome: Option<&Outcome>) -> u8 {
     match outcome {
         None => 0,
-        Some(Outcome::Won | Outcome::Forfeit(_)) => 1,
+        Some(Outcome::Won) => 1,
         Some(Outcome::Lost) => 2,
         Some(Outcome::Draw) => 3,
         Some(Outcome::Stopped(_)) => 4,

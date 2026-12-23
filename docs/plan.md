@@ -62,7 +62,7 @@ messages it received.
 | Placing buildings | Only on cells in your own sight. |
 | Remembered buildings | The seer keeps a ghost of each building it has seen. Local memory, no protocol. |
 | Winning | The loser's machine announces that its last building is gone. A machine that refuses is caught by the audit. |
-| Leaving or stalling | No message within the time limit is a forfeit. |
+| Leaving or stalling | The match stops with no winner: neither machine can know why the other went quiet ([limits](limits.md)). |
 
 ## Cheating and the audit
 
@@ -123,8 +123,8 @@ each be the judge that reads its verdict.
 - [x] 7. Two machines over the network (`crates/net`; `psi-rts --host PORT` and `--join ADDRESS:PORT`). The
       same signed messages, one to a frame, over a plain connection; both machines keep the same record. Keys
       come from the machine's source of randomness. Each turn has a shared deadline (10 seconds by
-      default). A timeout stops play without a win. A disconnect allows a local claim that the record
-      cannot prove. When a match is played out each machine shows the other its key and
+      default). A timeout or a lost connection stops play without a win, since the record
+      cannot prove who caused either. When a match is played out each machine shows the other its key and
       orders and runs the audit there and then. Tried between two programs on one machine, not yet between two
       computers. Still to settle: a player who will not show its key (now: the match is marked not audited),
       and a side that outgrows its room (now: the match stops).

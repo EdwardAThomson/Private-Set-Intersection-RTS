@@ -26,8 +26,11 @@ act on the verdict.
 - **A player who will not show its key** cannot be audited. Between two players the match is marked not
   audited. A judge, if the match is reported to one, names the player whose key did not come
   ([enforcement](enforcement.md#the-judge-as-built)), which is a mark on a table and not a proof of cheating.
-  A timeout stops play without awarding a win. On disconnect the remaining player can claim the match
-  locally. The record cannot prove who caused either event.
+  A timeout or a lost connection stops play without awarding a win. The record cannot prove who caused
+  either: a player who is losing can go quiet, and a player can be knocked off the network by someone who
+  knows its address, which the other player does. So a stalled match is nobody's, and the judge's mark
+  against the player whose key did not come may fall on one who was cut off. What would settle it is a
+  clock that both players share ([a chain](xaya.md#a-player-who-goes-quiet)), which is not built.
 - **A judge keeps a table and no more.** A new key is a new name, two players who agree can trade wins, and a
   ban or a forfeit is for whoever runs the ladder.
 - **Telling a friend what you see**, a second account, or watching the other player's stream. No cryptography

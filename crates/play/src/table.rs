@@ -3,7 +3,7 @@
 
 use std::time::{Duration, Instant};
 
-use net::{Match, Stop};
+use net::Match;
 
 use sim::bot::Bot;
 use sim::map::Map;
@@ -178,7 +178,8 @@ impl Table {
                 match played {
                     Ok(true) => self.tested(work),
                     Ok(false) => {}
-                    Err(stop @ Stop::Gone(_)) => self.outcome = Some(Outcome::Forfeit(stop.to_string())),
+                    // Silence and a lost connection look the same from here whoever caused them, so neither
+                    // is a win: see `Outcome::Stopped`.
                     Err(stop) => self.outcome = Some(Outcome::Stopped(stop.to_string())),
                 }
                 (turns, sent, lost)

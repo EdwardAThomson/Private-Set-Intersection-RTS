@@ -5,9 +5,9 @@
 //! play, and after the last turn each player shows its master key and orders, so that each machine can run the
 //! audit on the spot.
 //!
-//! A turn shares one deadline across sends, replies and local work. A timeout stops the match without
-//! awarding a win. On a lost connection, the remaining player can claim the match locally. No record
-//! proves which machine caused a delay or disconnect.
+//! A turn shares one deadline across sends, replies and local work. A timeout or a lost connection stops
+//! the match, and whoever uses this decides what that means: no record proves which machine caused a delay
+//! or a disconnect.
 
 pub mod frame;
 mod line;

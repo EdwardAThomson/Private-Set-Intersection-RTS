@@ -38,7 +38,7 @@ and every message is signed.
 
 Each turn has ten seconds by default (`--limit SECONDS` on the host, from 1 to 600). That covers all sends,
 replies and local work between them. Either machine can cause a timeout, so it ends play without a win.
-A lost connection still leads to a local claim by the remaining player. When a match is played out, each machine shows the other its key and orders and audits the whole
+A lost connection ends play the same way: this machine cannot know why the other went. When a match is played out, each machine shows the other its key and orders and audits the whole
 match, which takes some seconds; the result is under the outcome. `--save DIRECTORY` keeps the record for the
 `audit` command, and `--judge` reports the match to [a judge](#a-judge).
 

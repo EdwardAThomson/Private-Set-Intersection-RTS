@@ -84,11 +84,8 @@ stands from the orders shown, so the same call settles who won.
 
 ## Open points
 
-- **A player who stops.** Off the chain nobody can prove who went silent. The judge as built rules such a match
-  unfinished. With stakes that is not enough, since a player who is losing would simply stop. A channel settles
-  this by making the silent player answer on the chain, which does not fit a message of tens of kilobytes five
-  times a second. One possible rule: both show, the GSP plays the match again as far as the two records agree,
-  and the stakes go by who was ahead there. That invites its own gaming and needs a design of its own.
+- **A player who stops.** As built, such a match is void. [A player who goes quiet](#a-player-who-goes-quiet)
+  below says why, and sketches the rule that would do better. It is a design, not built.
 - **The cost of a replay.** The audit of a four-minute game took 20 s on four cores. Every node pays that for
   every dispute, so a dispute must cost the loser enough to be rare.
 - **A true game channel.** `libxayagame`'s channel framework gives closing and disputes for free, but its boards
@@ -99,6 +96,55 @@ stands from the orders shown, so the same call settles who won.
   account's own key instead is undecided.
 - **How Xaya behaves** is taken here from the roguelike's code and documents, not from a fresh reading of
   Xaya's own. Check it against the current framework before building.
+
+## A player who goes quiet
+
+Not built. This is the design the open point above needs, written down so that it is not lost.
+
+**Two attacks, and one rule cannot stop both.** A player who is losing can stop answering. A player who is
+winning can be knocked off the network: the two machines are connected directly, so each knows the other's
+address. From the other machine, and from any record, the two look the same. A record shows what was signed,
+never what was not sent, so nobody can prove that a player was offline, or that it was not.
+
+| If a silent player | A loser who stalls | A player who is knocked off |
+| --- | --- | --- |
+| forfeits | loses, as it should | loses, and whoever did it wins |
+| is not ruled on | gets away without the loss | loses nothing |
+
+The second row is the cheaper mistake: a stall saves a stake, a forced forfeit takes one. So the game's own
+window gives no win for a turn that ran out of time or a connection that was lost, and the processor as built
+makes such a match void (`chain/PLAN.md`, "Decided").
+
+**What can be proved instead.** Not "this player was offline", but "this player did not put its next message
+on the chain within so many blocks of being asked". Every node sees the same chain and the same block heights,
+so that needs no referee. The chain is the one channel both players share and neither controls:
+
+1. A player whose opponent has gone quiet posts a **call**: the match, the turn, and its own next message of
+   that turn, signed as every message is.
+2. The other player must post its own message of the same place within the window. It may do so from any
+   connection it can find. One that does not has forfeited, and the processor rules by itself.
+3. The two then go on directly if they can. If not, the next message is called for the same way.
+
+The message itself has to be posted, not a bare "I am here". A player who only had to show it was present
+could answer every call at once and still never play, and nobody could say which of the two would not connect.
+
+**A clock, so that calling cannot be a way to stall.** Each player has an allowance for the whole match,
+counted in blocks, and a player's allowance runs only while a call is open and its own message is the one
+missing. An honest player answers in a block or two and spends almost none. A player who lets every window run
+to its end is out of allowance after a few calls, and has forfeited. A player who really is cut off has the
+whole allowance, many minutes, to reach the chain some other way.
+
+**What it costs.** A call is rare, and its turn is slow: a block, not a fifth of a second. Its size is the
+message's. A turn message is under 1 kB. An ask or an answer on a sight turn is far larger: on 2 by 2 blocks a
+machine sends about 33 kB a sight test, and on exact tiles about 74 kB ([speed.md](speed.md)), a third more as
+base64. Whether a move of that size is affordable has not been measured, and the processor would have to know
+which message is owed next, which it does not track today. It need not check what a called message says: the
+dispute does that afterwards, as for any other message.
+
+**What it does not settle.** A player kept off the whole network for longer than its allowance loses. Every
+system without a trusted referee has that edge, and the allowance only chooses where it is. Being made to
+reconnect again and again is a nuisance the clock does not stop; a relay between the players, so that neither
+learns the other's address, takes away the cheap way to do it, and is not built either.
 
 ## What a chain does not change
 
