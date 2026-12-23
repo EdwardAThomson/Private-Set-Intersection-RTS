@@ -54,6 +54,10 @@ however it ended, each machine sends the judge the record, its own key and order
 it showed them. A player whose key never arrives is ruled not to have shown it after the judge's `--wait`
 (60 seconds unless set).
 
+With `--keep`, use a single judge per log. If saving fails, the judge prints the error and refuses reports
+and table requests until it can write again. Fix the storage problem and retry while the judge is running.
+Pending rulings live in memory. An incomplete final line is ignored on restart and discarded on the next write.
+
 A saved match can be handed in too, by anyone:
 
 ```bash

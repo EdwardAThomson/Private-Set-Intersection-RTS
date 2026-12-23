@@ -129,7 +129,7 @@ fn a_player_who_does_not_show_its_key_is_named_once_the_wait_is_over() {
     let news = judge.news();
     assert_eq!(news.len(), 2, "both rulings are in the file, the later one last");
     let mut next = Judge::new(60);
-    next.restore(&news.join("\n"));
+    next.restore(&(news.join("\n") + "\n"));
     assert_eq!(next.table(), judge.table());
 
     // A record that nobody shows a key for is let go.
@@ -204,6 +204,45 @@ fn a_ruling_comes_back_from_its_line() {
     for line in ["", "won", "won 2 5", "fraud 1 6 3", "noshow x", "void 1", "waiting 1 2"] {
         assert_eq!(Ruling::parse(line), None, "{line}");
     }
+}
+
+#[test]
+fn retrying_a_settled_match_after_a_log_failure_keeps_the_result_once() {
+    let duel = played(60, None);
+    let report = duel.report();
+    let expected = Ruling::Won { winner: 0, turns: duel.turn_number() };
+    let directory = std::env::temp_dir().join(format!("psi-rts-judge-retry-{}", std::process::id()));
+    let keep = directory.join("results.txt");
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let address = listener.local_addr().unwrap().to_string();
+    let serving = Arc::new(Mutex::new(judge()));
+    let file = keep.clone();
+    std::thread::spawn(move || judge::serve(listener, serving, Some(file)));
+    let submit = || judge::report(&address, &report, Duration::from_secs(120));
+
+    // The first append fails because the directory is missing. The ruling is already settled in memory.
+    let reason = "ruling log unavailable, retry later";
+    assert_eq!(submit().unwrap(), Err(reason.to_string()));
+    assert_eq!(judge::table(&address).unwrap_err().to_string(), reason);
+    std::fs::create_dir(&directory).unwrap();
+    // An interrupted earlier append must not swallow the next ruling.
+    let torn = format!("{} {} {} won 0 11", "01".repeat(32), "02".repeat(32), "03".repeat(32));
+    let mut fresh = Judge::new(60);
+    assert_eq!(fresh.restore(&torn), 1);
+    assert!(fresh.table().is_empty());
+    std::fs::write(&keep, format!("\n{torn}")).unwrap();
+    assert_eq!(submit().unwrap(), Ok(expected));
+    assert_eq!(submit().unwrap(), Ok(expected));
+
+    let kept = std::fs::read_to_string(&keep).unwrap();
+    let mut restored = Judge::new(60);
+    assert_eq!(restored.restore(&kept), 0);
+    assert!(kept.starts_with('\n') && !kept.contains(&torn));
+    assert_eq!(restored.ruling(&report.transcript.id()), Some(expected));
+    assert_eq!(restored.table()[&names()[0]].won, 1);
+    assert_eq!(kept.lines().count(), 2);
+    std::fs::remove_file(keep).unwrap();
+    std::fs::remove_dir(directory).unwrap();
 }
 
 #[test]

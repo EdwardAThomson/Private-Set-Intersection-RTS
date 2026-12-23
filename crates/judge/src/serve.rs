@@ -5,7 +5,7 @@
 //! are served at once. An audit plays the whole match again, so a report can take as long to answer as the
 //! match took to work out; the judge audits one match at a time.
 
-use std::io::{self, Write};
+use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::net::{TcpListener, TcpStream, ToSocketAddrs};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -48,35 +48,71 @@ fn answer(mut stream: TcpStream, judge: &Mutex<Judge>, keep: Option<&PathBuf>) -
     let (kind, bytes) = frame::read_within(&mut stream, JUDGE_LIMIT)?;
     let reply = match kind {
         Kind::Report => match Report::decode(&bytes) {
-            Ok(report) => {
-                let mut judge = judge.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-                let taken = judge.take(report, now());
-                write_news(&mut judge, keep)?;
-                match taken {
-                    Ok((id, ruling)) => format!("ok {}\nmatch {}\n{ruling}\n", ruling.line(), crate::hex(&id)),
-                    Err(why) => format!("refused\n{why}\n"),
-                }
-            }
+            Ok(report) => with_log(judge, keep, |judge| match judge.take(report, now()) {
+                Ok((id, ruling)) => format!("ok {}\nmatch {}\n{ruling}\n", ruling.line(), crate::hex(&id)),
+                Err(why) => format!("refused\n{why}\n"),
+            }),
             Err(error) => format!("refused\n{error}\n"),
         },
-        Kind::Table => {
-            let mut judge = judge.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        Kind::Table => with_log(judge, keep, |judge| {
             judge.tick(now());
-            write_news(&mut judge, keep)?;
             judge.standings()
-        }
+        }),
         _ => return Ok(()),
     };
     frame::write_within(&mut stream, Kind::Ruling, reply.as_bytes(), JUDGE_LIMIT)
 }
 
+// Retry pending rulings before taking more work and persist new ones before replying.
+// Keep filesystem details local. The client can retry the same request.
+fn with_log(judge: &Mutex<Judge>, keep: Option<&PathBuf>, run: impl FnOnce(&mut Judge) -> String) -> String {
+    let mut judge = judge.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    let result = write_news(&mut judge, keep).and_then(|()| {
+        let reply = run(&mut judge);
+        write_news(&mut judge, keep)?;
+        Ok(reply)
+    });
+    result.unwrap_or_else(|error| {
+        eprintln!("judge: cannot save rulings to {keep:?}: {error}");
+        "refused\nruling log unavailable, retry later\n".to_string()
+    })
+}
+
 fn write_news(judge: &mut Judge, keep: Option<&PathBuf>) -> io::Result<()> {
-    let news = judge.news();
-    let (Some(path), false) = (keep, news.is_empty()) else { return Ok(()) };
-    let mut file = std::fs::OpenOptions::new().append(true).create(true).open(path)?;
-    for line in news {
-        writeln!(file, "{line}")?;
+    if judge.news.is_empty() {
+        return Ok(());
     }
+    if let Some(path) = keep {
+        let mut file = std::fs::OpenOptions::new().read(true).append(true).create(true).open(path)?;
+        // Only newline-terminated records are complete, even if a torn turn count parses.
+        let len = file.metadata()?.len();
+        let mut start = len;
+        while start > 0 {
+            file.seek(SeekFrom::Start(start - 1))?;
+            let mut last = [0];
+            file.read_exact(&mut last)?;
+            if last[0] == b'\n' {
+                break;
+            }
+            start -= 1;
+        }
+        if start != len {
+            file.set_len(start)?;
+        }
+        let mut batch = String::new();
+        for line in &judge.news {
+            batch.push_str(line);
+            batch.push('\n');
+        }
+        // The judge is the log's only writer. Undo a partial batch and keep it queued for retry.
+        if let Err(error) = file.write_all(batch.as_bytes()).and_then(|_| file.sync_data()) {
+            if let Err(rollback) = file.set_len(start) {
+                eprintln!("judge: cannot roll back {}: {rollback}", path.display());
+            }
+            return Err(error);
+        }
+    }
+    judge.news.clear();
     Ok(())
 }
 
@@ -109,5 +145,9 @@ pub fn report(address: &str, report: &Report, limit: Duration) -> io::Result<Res
 
 /// Asks the judge at `address` for its table, as text.
 pub fn table(address: &str) -> io::Result<String> {
-    ask(address, Kind::Table, &[], PATIENCE)
+    let reply = ask(address, Kind::Table, &[], PATIENCE)?;
+    match reply.strip_prefix("refused\n") {
+        Some(reason) => Err(io::Error::other(reason.trim().to_owned())),
+        None => Ok(reply),
+    }
 }
