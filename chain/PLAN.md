@@ -123,5 +123,8 @@ The seven steps are done, on a local chain. What they leave:
   again (decision 1 above).
 - **Long games.** What a player shows is 5.6 kB after a four-minute game and grows with the orders given. The
   processor replays a disputed game inside one block: about 20 s for that game here.
+- **A player who goes quiet.** A stopped match is void (decision 1), so a player who is losing can stall and
+  keep its stake. `docs/xaya.md`, "A player who goes quiet", has the design for a rule that does better: the
+  next message called for on the chain, and a clock for each player.
 - **A match nobody ever reports** stays open with its stakes held.
 - The limits in blocks are guesses, and the state is served whole with no paging.

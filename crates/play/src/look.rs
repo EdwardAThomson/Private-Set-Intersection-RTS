@@ -633,7 +633,6 @@ fn panel(canvas: &mut Canvas, side: &Side, ui: &Ui, info: &Info, ground: Option<
             Outcome::Won => ("YOU WIN", GOOD),
             Outcome::Lost => ("YOU LOSE", ENEMY),
             Outcome::Draw => ("A DRAW", GOLD),
-            Outcome::Forfeit(_) => ("YOU WIN", GOOD),
             Outcome::Stopped(_) => ("THE MATCH STOPPED", GOLD),
         };
         let width = text_width(5, text);
@@ -642,7 +641,7 @@ fn panel(canvas: &mut Canvas, side: &Side, ui: &Ui, info: &Info, ground: Option<
         canvas.frame(banner, 2, colour);
         canvas.text(banner.x + 24 + 2, banner.y + 22, 5, colour, text);
         let under = match outcome {
-            Outcome::Stopped(why) | Outcome::Forfeit(why) => Some(why.to_uppercase()),
+            Outcome::Stopped(why) => Some(why.to_uppercase()),
             _ => info.note.map(str::to_string),
         };
         if let Some(under) = under {

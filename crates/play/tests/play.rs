@@ -309,10 +309,12 @@ fn a_table_plays_another_machine_and_claims_the_match_if_it_leaves() {
     assert_eq!(host.costs.tests, 3);
     assert!(host.costs.sent_a_second > 10_000.0 && host.costs.mean_ms > 0.0);
 
-    // The other machine goes. The match is this one's by forfeit, and the record so far can still be saved.
+    // The other machine goes. The match stops with no winner, since this machine cannot know why it went,
+    // and the record so far can still be saved.
     drop(joiner);
     host.turn(Vec::new());
-    assert!(matches!(host.outcome(), Some(play::table::Outcome::Forfeit(_))), "{:?}", host.outcome());
+    assert!(matches!(host.outcome(), Some(play::table::Outcome::Stopped(_))), "{:?}", host.outcome());
+    assert_eq!(play::table::state_of(host.outcome()), 4, "and those watching are not told of a win");
     assert_eq!(host.note(), None, "no audit: the other player showed no key");
     let directory = std::env::temp_dir().join(format!("psi-rts-forfeit-{}", std::process::id()));
     host.save(&directory).unwrap();
