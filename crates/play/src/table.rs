@@ -178,9 +178,7 @@ impl Table {
                 match played {
                     Ok(true) => self.tested(work),
                     Ok(false) => {}
-                    Err(stop @ (Stop::Silent | Stop::Gone(_))) => {
-                        self.outcome = Some(Outcome::Forfeit(stop.to_string()))
-                    }
+                    Err(stop @ Stop::Gone(_)) => self.outcome = Some(Outcome::Forfeit(stop.to_string())),
                     Err(stop) => self.outcome = Some(Outcome::Stopped(stop.to_string())),
                 }
                 (turns, sent, lost)

@@ -27,11 +27,19 @@ const SETUP_MAGIC: &[u8] = b"psi-rts setup v1\n";
 pub struct Setup {
     pub map: Map,
     pub settings: Settings,
-    /// How long either machine waits for the other before it stops the match.
+    /// The time allowed for a turn, across all of its exchanges.
     pub limit: Duration,
 }
 
 impl Setup {
+    /// A turn includes local sight calculations as well as replies from the peer.
+    fn check_limit(limit: Duration) -> Result<(), Stop> {
+        if !(Duration::from_secs(1)..=Duration::from_secs(600)).contains(&limit) {
+            return Err(Stop::Wrong("a turn limit under one second or over ten minutes".into()));
+        }
+        Ok(())
+    }
+
     pub fn encode(&self) -> Vec<u8> {
         let mut out = SETUP_MAGIC.to_vec();
         let map = self.map.text();
@@ -60,9 +68,8 @@ impl Setup {
         if !(1..=16).contains(&block) || !(1..=4096).contains(&sight_room) || !(1..=4096).contains(&held_room) {
             return Err(wrong("settings no match is played with"));
         }
-        if !(100..=600_000).contains(&limit) {
-            return Err(wrong("a wait limit under a tenth of a second or over ten minutes"));
-        }
+        let limit = Duration::from_millis(limit as u64);
+        Self::check_limit(limit)?;
         if rest.len() != 20 + length as usize {
             return Err(wrong("not as long as it says"));
         }
@@ -74,7 +81,7 @@ impl Setup {
         Ok(Setup {
             map,
             settings: Settings { block: block as i32, sight_room: sight_room as usize, held_room: held_room as usize },
-            limit: Duration::from_millis(limit as u64),
+            limit,
         })
     }
 }
@@ -102,8 +109,9 @@ pub struct Match {
 impl Match {
     /// Hosts a match on a connection just accepted: says what is to be played, and takes the first seat.
     pub fn host(stream: TcpStream, setup: Setup, keys: Keys) -> Result<Match, Stop> {
+        Setup::check_limit(setup.limit)?;
         let mut line = Line::new(stream).map_err(|error| Stop::Gone(error.to_string()))?;
-        line.send(Kind::Setup, &setup.encode())?;
+        line.send_until(Kind::Setup, &setup.encode(), Instant::now() + setup.limit)?;
         Match::greet(line, setup, 0, keys)
     }
 
@@ -116,8 +124,7 @@ impl Match {
 
     fn greet(mut line: Line, setup: Setup, player: usize, keys: Keys) -> Result<Match, Stop> {
         let mut seat = Seat::new(Arc::new(setup.map.clone()), player, keys, setup.settings);
-        line.send(Kind::Hello, seat.hello())?;
-        let theirs = line.take(Kind::Hello, setup.limit)?;
+        let theirs = line.exchange(Kind::Hello, seat.hello(), Instant::now() + setup.limit)?;
         seat.meet(&theirs)?;
         let mine = seat.hello().to_vec();
         let hellos = if player == 0 { [mine, theirs] } else { [theirs, mine] };
@@ -175,23 +182,22 @@ impl Match {
         self.entries.extend(Entry::of(second));
     }
 
-    /// One turn, with this player's orders for each of its ticks. Returns whether it was a sight turn. Each
-    /// wait for the other machine is no longer than the match's limit; past it the turn fails with
-    /// [`Stop::Silent`] and the match is over.
+    /// One turn, with this player's orders for each of its ticks. Returns whether it was a sight turn. The
+    /// exchanges share one deadline from the start of the turn. Local work counts against it, but
+    /// is only checked at I/O boundaries. On [`Stop::Silent`] the match is over.
     pub fn turn(&mut self, orders: &[Vec<Order>]) -> Result<bool, Stop> {
-        let (limit, first) = (self.setup.limit, self.player() == 0);
+        let first = self.player() == 0;
         let started = Instant::now();
+        let deadline = started + self.setup.limit;
         let ask = self.seat.start_turn(self.last.take().as_deref())?;
         let mut work = started.elapsed();
         let sight = ask.is_some();
         if let Some(ask) = ask {
-            self.line.send(Kind::Ask, &ask)?;
-            let their_ask = self.line.take(Kind::Ask, limit)?;
+            let their_ask = self.line.exchange(Kind::Ask, &ask, deadline)?;
             let started = Instant::now();
             let answer = self.seat.answer(&their_ask)?;
             work += started.elapsed();
-            self.line.send(Kind::Answer, &answer)?;
-            let their_answer = self.line.take(Kind::Answer, limit)?;
+            let their_answer = self.line.exchange(Kind::Answer, &answer, deadline)?;
             let started = Instant::now();
             self.seat.see(&their_answer)?;
             self.work = work + started.elapsed();
@@ -205,8 +211,7 @@ impl Match {
             }
         }
         let mine = self.seat.end_turn(orders)?;
-        self.line.send(Kind::Turn, &mine)?;
-        let theirs = self.line.take(Kind::Turn, limit)?;
+        let theirs = self.line.exchange(Kind::Turn, &mine, deadline)?;
         self.conceded = self.seat.concedes(&theirs)?;
         if first {
             self.record(&mine, &theirs);
@@ -261,8 +266,11 @@ impl Match {
     /// After the last turn: shows the other machine this player's master key and orders, takes the other
     /// player's, and audits the match. No more turns can be played once the key is out.
     pub fn finish(&mut self) -> Result<Verdict, Stop> {
-        self.line.send(Kind::Reveal, &self.show().encode())?;
-        let shown = Shown::decode(&self.line.take(Kind::Reveal, self.setup.limit)?)?;
+        let shown = Shown::decode(&self.line.exchange(
+            Kind::Reveal,
+            &self.show().encode(),
+            Instant::now() + self.setup.limit,
+        )?)?;
         if shown.player as usize == self.player() || !shown.signed_for(&self.transcript()) {
             return Err(Stop::Match(split::Error::Signature));
         }

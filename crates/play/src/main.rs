@@ -8,8 +8,8 @@
 //! ```
 //!
 //! `--host` waits on a port for the other player and plays the map and settings given here; `--join` plays
-//! whatever the host at that address offers. Either machine stops the match and claims it if the other says
-//! nothing for `--limit` seconds (the host's choice, 10 unless set). When the match is played out each machine
+//! whatever the host at that address offers. Either machine stops the match without claiming a win if a turn's exchange
+//! exceeds `--limit` seconds (the host's choice, 10 unless set). When the match is played out each machine
 //! shows the other its key and audits the match.
 //!
 //! With `--judge` the machine also reports the match to a judge (`cargo run -p judge -- serve PORT`) when it is
@@ -149,15 +149,15 @@ fn table(o: &Options) -> Table {
     }
     let map = mapgen::named(&o.map).unwrap_or_else(|| fail("no such map"));
     let Some(address) = &o.host else { return Table::new(map, o.settings, o.style) };
+    if !(1.0..=600.0).contains(&o.limit) {
+        fail("--limit is between one second and ten minutes");
+    }
     // A port alone means every address this machine has.
     let address = if address.contains(':') { address.clone() } else { format!("0.0.0.0:{address}") };
     let listener = std::net::TcpListener::bind(address.as_str())
         .unwrap_or_else(|error| fail(&format!("could not wait on {address}: {error}")));
     println!("waiting for the other player on {address}: they run psi-rts --join THIS-MACHINE:PORT");
     let (stream, from) = listener.accept().unwrap_or_else(|error| fail(&format!("no one could join: {error}")));
-    if !(0.1..=600.0).contains(&o.limit) {
-        fail("--limit is between a tenth of a second and ten minutes");
-    }
     let setup = net::Setup { map, settings: o.settings, limit: Duration::from_secs_f64(o.limit) };
     let seat = net::Match::host(stream, setup, keys()).unwrap_or_else(|stop| fail(&stop.to_string()));
     println!("{from} joined; this machine plays as player {}", judge::hex(&seat.name()));

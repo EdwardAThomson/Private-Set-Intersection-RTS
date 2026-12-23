@@ -17,7 +17,7 @@ pub enum Outcome {
     Lost,
     /// Both lost their last building in the same turn.
     Draw,
-    /// The other player stopped answering or left, and the match is claimed. This cannot be proved to anyone
+    /// The connection was lost, and the match is claimed. This cannot be proved to anyone
     /// else: the record shows what was signed, not what was never sent.
     Forfeit(String),
     /// The match could not go on, and why.

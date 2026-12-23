@@ -26,8 +26,8 @@ act on the verdict.
 - **A player who will not show its key** cannot be audited. Between two players the match is marked not
   audited. A judge, if the match is reported to one, names the player whose key did not come
   ([enforcement](enforcement.md#the-judge-as-built)), which is a mark on a table and not a proof of cheating.
-  The same goes for a machine that goes silent: the one left waiting claims the match, and no record can prove
-  which of them stopped.
+  A timeout stops play without awarding a win. On disconnect the remaining player can claim the match
+  locally. The record cannot prove who caused either event.
 - **A judge keeps a table and no more.** A new key is a new name, two players who agree can trade wins, and a
   ban or a forfeit is for whoever runs the ladder.
 - **Telling a friend what you see**, a second account, or watching the other player's stream. No cryptography

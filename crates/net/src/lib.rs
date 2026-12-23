@@ -5,9 +5,9 @@
 //! play, and after the last turn each player shows its master key and orders, so that each machine can run the
 //! audit on the spot.
 //!
-//! What a connection adds is waiting. A player who will lose can stop answering, so each wait has a limit, and
-//! a machine that waits past it stops the match and claims it. That claim is the one thing here that cannot be
-//! proved to anyone else: a record shows what was signed, not what was never sent.
+//! A turn shares one deadline across sends, replies and local work. A timeout stops the match without
+//! awarding a win. On a lost connection, the remaining player can claim the match locally. No record
+//! proves which machine caused a delay or disconnect.
 
 pub mod frame;
 mod line;
@@ -23,7 +23,7 @@ use split::Keys;
 /// Why a match stopped before its end.
 #[derive(Debug)]
 pub enum Stop {
-    /// The other machine sent nothing within the time limit.
+    /// The exchange did not finish within the time limit.
     Silent,
     /// The connection closed or failed.
     Gone(String),
@@ -38,7 +38,7 @@ pub enum Stop {
 impl std::fmt::Display for Stop {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Stop::Silent => write!(f, "the other player did not answer in time"),
+            Stop::Silent => write!(f, "the exchange did not finish in time"),
             Stop::Gone(why) => write!(f, "the connection was lost: {why}"),
             Stop::Wrong(why) => write!(f, "the other machine broke the connection's rules: {why}"),
             Stop::Match(error) => write!(f, "{error}"),
